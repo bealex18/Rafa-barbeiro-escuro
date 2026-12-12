@@ -1353,3 +1353,253 @@ main section[id] {
 .booking .req {
   color: #b42318;
 }
+
+/* ---------- Encaixe do barbeiro (janela "+ Encaixar") ---------- */
+.tag--walkin,
+.appt .tag--walkin {
+  border-style: dashed;
+  font-weight: 700;
+}
+.tag--walkin {
+  border-color: #9ca3af;
+  color: #e5e7eb;
+}
+.appt .tag--walkin {
+  border-color: #4b5563;
+  color: #1f2937;
+}
+.fitsvc {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.fitsvc__legend {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.fitsvc__count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.fitsvc__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fitsvc__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 2px solid #444;
+  border-radius: 10px;
+  background: var(--bg-0);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.fitsvc__card input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.fitsvc__card:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fitsvc__name {
+  font-weight: 700;
+}
+.fitsvc__meta {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.fitsvc__card.is-on {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+.fitsvc__card.is-on .fitsvc__meta {
+  color: #374151;
+}
+.fitsvc__card.is-on::after {
+  content: '✓';
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-weight: 800;
+}
+.fitsum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-1);
+}
+.fitsum__item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fitsum__item small {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.fitsum__item strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.fitsum__item--price strong {
+  font-size: 18px;
+  color: var(--st-done);
+}
+.fitnote {
+  /* Só aviso: neutro, sem cor de erro. O barbeiro decide e salva mesmo assim. */
+  padding: 10px 12px;
+  border: 1px solid #3a3d42;
+  border-left: 3px solid #9ca3af;
+  border-radius: 8px;
+  background: #1f2226;
+  color: #d4d7dc;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.fit .input[aria-invalid='true'] {
+  border-color: #ff6b66;
+}
+.fitdone small {
+  display: block;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.fitdone:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.fit .btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.fit__foot--sticky {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-2);
+}
+@media (max-width: 767px) {
+  /* Folha em tela cheia que sobe de baixo; confirmar fixo no rodapé. */
+  .fit--sheet {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    animation: fit-sheet-up 0.28s ease-out;
+  }
+  .fit--sheet .fit__form {
+    height: 100%;
+    max-height: 100dvh;
+  }
+  .fit--sheet .fit__head {
+    padding-top: calc(var(--s3) + env(safe-area-inset-top, 0px));
+  }
+  .fit--sheet .fit__body {
+    flex: 1 1 auto;
+  }
+  .fit--sheet .fit__foot .btn {
+    flex: 1 1 0;
+    min-height: 48px;
+  }
+  .fit--sheet .fit__foot .btn--primary {
+    flex-grow: 2;
+  }
+  .fit .input {
+    font-size: 16px;
+  }
+}
+@keyframes fit-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fit--sheet {
+    animation: none;
+  }
+  .fitsvc__card {
+    transition: none;
+  }
+}
+.fitsvc__card {
+  padding-right: 30px;
+}
+/* Um serviço por linha (nome inteiro, sem quebrar "Sobrancelha"), no celular e no computador */
+.fitsvc__grid {
+  grid-template-columns: 1fr;
+}
+.fitsvc__card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding-right: 40px;
+}
+.fitsvc__card.is-on::after {
+  top: 50%;
+  transform: translateY(-50%);
+  right: 14px;
+}
+
+/* ---------- Agenda: agendamentos sobrepostos (encaixe do barbeiro) ---------- */
+.tag--overlap,
+.appt .tag--overlap {
+  border-style: dotted;
+  border-color: #6b7280;
+  color: #374151;
+  font-weight: 700;
+}
+.sched__stack {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  height: 100%;
+}
+.sched__stack > .appt {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sched__stack .appt__name,
+.sched__stack .appt__meta {
+  overflow-wrap: anywhere;
+}
+.mlist__overlap {
+  display: grid;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 2px dotted #6b7280;
+}
+.sched__cell--overlap .closed-line,
+.sched__cell .closed-line + .appt,
+.sched__cell .closed-line + .sched__stack {
+  margin-top: 4px;
+}
+.sched__cell .closed-line + .sched__stack {
+  height: auto;
+}

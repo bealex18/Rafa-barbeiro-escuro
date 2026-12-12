@@ -1,10 +1,10 @@
 // Peças de interface compartilhadas (DOM): criação de elementos, ícones,
 // barra de demonstração, toasts e sincronização entre páginas.
 
-import { CONFIG } from './config.js?v=4';
-import { salesWhatsappUrl } from './utils.js?v=4';
-import { withBranding } from './branding.js?v=4';
-import { STORAGE_KEY } from './store.js?v=4';
+import { CONFIG } from './config.js?v=6';
+import { salesWhatsappUrl } from './utils.js?v=6';
+import { withBranding } from './branding.js?v=6';
+import { STORAGE_KEY } from './store.js?v=6';
 
 // h('div', { class: 'x', onclick: fn }, 'texto', filho) — texto sempre como textContent.
 export function h(tag, attrs = {}, ...children) {

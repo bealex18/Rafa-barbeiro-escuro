@@ -13,12 +13,12 @@
     <meta name="apple-mobile-web-app-title" content="Minha agenda" />
     <link rel="preload" href="../assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="../assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="../css/tokens.css?v=4" />
-    <link rel="stylesheet" href="../css/base.css?v=4" />
-    <link rel="stylesheet" href="../css/painel.css?v=4" />
-    <link rel="stylesheet" href="../css/escuro.css?v=4" />
-    <link rel="stylesheet" href="../css/gba.css?v=4" />
-    <script type="module" src="../js/painel.js?v=4"></script>
+    <link rel="stylesheet" href="../css/tokens.css?v=6" />
+    <link rel="stylesheet" href="../css/base.css?v=6" />
+    <link rel="stylesheet" href="../css/painel.css?v=6" />
+    <link rel="stylesheet" href="../css/escuro.css?v=6" />
+    <link rel="stylesheet" href="../css/gba.css?v=6" />
+    <script type="module" src="../js/painel.js?v=6"></script>
     <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
     <script>
       (function () {
@@ -174,32 +174,49 @@
       </div>
     </dialog>
 
-    <!-- Encaixe -->
-    <dialog class="fit" id="fit-dialog" aria-labelledby="fit-title">
+    <!-- Encaixe (no celular: folha em tela cheia que sobe de baixo, confirmar fixo no rodapé) -->
+    <dialog class="fit fit--sheet" id="fit-dialog" aria-labelledby="fit-title">
       <form class="fit__form" id="fit-form" novalidate>
         <header class="fit__head">
           <h2 id="fit-title" class="fit__title">Encaixar</h2>
           <p id="fit-sub" class="fit__sub"></p>
         </header>
         <div class="fit__body">
+          <fieldset class="fitsvc">
+            <legend class="fitsvc__legend">Serviços <span class="fitsvc__count" id="fit-count" aria-live="polite"></span></legend>
+            <div class="fitsvc__grid" id="fit-services"></div>
+          </fieldset>
+          <div class="fitsum" id="fit-sum" aria-live="polite"></div>
+          <p class="fitnote" id="fit-note" role="status" hidden></p>
           <div class="field">
-            <label for="fit-name">Nome do cliente</label>
-            <input class="input" id="fit-name" type="text" maxlength="40" autocomplete="off" required />
+            <label for="fit-price">Valor cobrado (R$)</label>
+            <input class="input" id="fit-price" type="text" inputmode="decimal" autocomplete="off" aria-describedby="fit-price-help" />
+            <small id="fit-price-help"></small>
           </div>
           <div class="field">
-            <label for="fit-service">Serviços</label>
-            <select class="input" id="fit-service"></select>
-            <small>Só aparecem serviços (sozinhos ou juntos) que cabem inteiros nesse horário.</small>
+            <label for="fit-name">Nome do cliente <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="fit-name" type="text" maxlength="40" autocomplete="off" list="fit-clients" required aria-describedby="fit-name-help" />
+            <datalist id="fit-clients"></datalist>
+            <small id="fit-name-help">Comece a digitar para ver clientes que já vieram.</small>
           </div>
           <div class="field">
             <label for="fit-phone">WhatsApp (opcional)</label>
-            <input class="input" id="fit-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="(21) 99999-0000" />
+            <input class="input" id="fit-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="(21) 99999-0000" aria-describedby="fit-phone-help" />
+            <small id="fit-phone-help">Pode deixar em branco se o cliente está sem o celular.</small>
           </div>
+          <div class="field" id="fit-barber-field">
+            <label for="fit-barber">Barbeiro</label>
+            <select class="input" id="fit-barber"></select>
+          </div>
+          <label class="check fitdone">
+            <input type="checkbox" id="fit-done" />
+            <span><strong>Já atendido agora</strong><small>Para corte feito na hora, sem agendamento: entra como atendido (valor já recebido).</small></span>
+          </label>
           <p class="field-error" id="fit-error" role="alert"></p>
         </div>
-        <footer class="fit__foot">
+        <footer class="fit__foot fit__foot--sticky">
           <button class="btn btn--ghost" type="button" id="fit-cancel">Voltar</button>
-          <button class="btn btn--primary" type="submit">Salvar encaixe</button>
+          <button class="btn btn--primary" type="submit" id="fit-submit">Salvar encaixe</button>
         </footer>
       </form>
     </dialog>

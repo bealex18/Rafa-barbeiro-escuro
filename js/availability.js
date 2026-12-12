@@ -2,8 +2,8 @@
 // Regras: grade de 30 min, expediente, almoço/bloqueios, agendamentos ativos
 // e duração INTEGRAL dos serviços somados (bloqueia todo horário que o intervalo sobrepõe).
 
-import { CONFIG, ACTIVE_STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=4';
-import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js?v=4';
+import { CONFIG, ACTIVE_STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=6';
+import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js?v=6';
 
 export function isOpenDay(key, config = CONFIG) {
   return config.hours.openDays.includes(weekdayOf(key));
@@ -78,6 +78,93 @@ export function checkInterval({ barberId, dateKey: key, time, duration, appointm
     if (overlaps(start, end, aStart, aStart + a.duration)) return { ok: false, reason: 'ocupado' };
   }
   return { ok: true };
+}
+
+// Até quando o barbeiro fica livre a partir de `time` (minutos): o que vier primeiro entre
+// o fim do expediente, o próximo almoço/bloqueio e o próximo agendamento ativo.
+// Devolve null se o próprio início já estiver ocupado, bloqueado ou fora do expediente.
+export function freeUntil({ barberId, dateKey: key, time, appointments = [], config = CONFIG, ignoreId = null }) {
+  if (!isOpenDay(key, config)) return null;
+  const start = timeToMin(time);
+  const close = timeToMin(config.hours.close);
+  if (!Number.isFinite(start) || start < timeToMin(config.hours.open) || start >= close) return null;
+  let end = close;
+  for (const b of config.hours.breaks || []) {
+    const bs = timeToMin(b.start);
+    const be = timeToMin(b.end);
+    if (start >= bs && start < be) return null;
+    if (bs >= start) end = Math.min(end, bs);
+  }
+  for (const a of appointments) {
+    if (a.id === ignoreId || a.barberId !== barberId || a.dateKey !== key || !isActive(a)) continue;
+    const as = timeToMin(a.time);
+    if (start >= as && start < as + a.duration) return null;
+    if (as >= start) end = Math.min(end, as);
+  }
+  return end;
+}
+
+// O que um encaixe do barbeiro atravessa: agendamentos ativos do mesmo barbeiro, almoço/bloqueios
+// e fim do expediente. Puro e só informativo (o painel nunca bloqueia o barbeiro por isso).
+export function fitConflicts({ barberId, dateKey: key, time, duration, appointments = [], config = CONFIG, ignoreId = null }) {
+  const start = timeToMin(time);
+  const end = start + duration;
+  const close = timeToMin(config.hours.close);
+  const overlapsWith = appointments
+    .filter((a) => a.id !== ignoreId && a.barberId === barberId && a.dateKey === key && isActive(a))
+    .filter((a) => overlaps(start, end, timeToMin(a.time), timeToMin(a.time) + a.duration))
+    .sort((x, y) => timeToMin(x.time) - timeToMin(y.time))
+    .map((a) => ({ id: a.id, clientName: a.clientName, time: a.time }));
+  const breaks = (config.hours.breaks || []).filter((b) => overlaps(start, end, timeToMin(b.start), timeToMin(b.end))).map((b) => ({ ...b }));
+  const pastClose = end > close;
+  return { start: time, end: minToTime(end), appointments: overlapsWith, breaks, pastClose, close: config.hours.close, any: overlapsWith.length > 0 || breaks.length > 0 || pastClose };
+}
+
+// Nota neutra para a janela "Encaixar": "Vai até 14:25, passando do horário de Fulano (14:00). Será salvo mesmo assim."
+export function fitNote(c) {
+  if (!c?.any) return '';
+  const parts = [];
+  if (c.appointments.length === 1) parts.push(`do horário de ${c.appointments[0].clientName} (${c.appointments[0].time})`);
+  else if (c.appointments.length > 1) parts.push(`dos horários de ${c.appointments.map((a) => `${a.clientName} (${a.time})`).join(', ')}`);
+  for (const b of c.breaks) parts.push(`do ${b.label.toLowerCase()} (${b.start})`);
+  if (c.pastClose) parts.push(`do fim do expediente (${c.close})`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}` : parts[0];
+  return `Vai até ${c.end}, passando ${list}. Será salvo mesmo assim.`;
+}
+
+// Grupos de agendamentos ativos que se sobrepõem (mesmo barbeiro e dia), para a agenda mostrar
+// todos lado a lado. Cada grupo: { start, end (minutos), items (por horário) }.
+export function overlapGroups(appointments) {
+  const list = appointments.filter(isActive).sort((x, y) => timeToMin(x.time) - timeToMin(y.time) || x.id.localeCompare(y.id));
+  const groups = [];
+  for (const a of list) {
+    const s = timeToMin(a.time);
+    const e = s + a.duration;
+    const g = groups[groups.length - 1];
+    if (g && s < g.end) {
+      g.items.push(a);
+      g.end = Math.max(g.end, e);
+    } else groups.push({ start: s, end: e, items: [a] });
+  }
+  return groups;
+}
+
+// Ids dos agendamentos ativos que se sobrepõem a outro (etiqueta "Sobreposto").
+export function overlappingIds(appointments) {
+  const ids = new Set();
+  const active = appointments.filter(isActive);
+  for (const a of active) {
+    const s = timeToMin(a.time);
+    for (const b of active) {
+      if (b === a || b.barberId !== a.barberId || b.dateKey !== a.dateKey) continue;
+      const bs = timeToMin(b.time);
+      if (overlaps(s, s + a.duration, bs, bs + b.duration)) {
+        ids.add(a.id);
+        break;
+      }
+    }
+  }
+  return ids;
 }
 
 export function activeCountForDay(barberId, key, appointments) {

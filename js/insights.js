@@ -1,9 +1,9 @@
 // Dados derivados (puros): histórico do cliente, clientes sumidos, KPIs do dia,
 // números do mês e busca por nome. Só "atendido" conta como atendimento concluído.
 
-import { CONFIG, getBarber, servicesSummary } from './config.js?v=4';
-import { daysBetween } from './utils.js?v=4';
-import { isActive } from './availability.js?v=4';
+import { CONFIG, getBarber, servicesSummary } from './config.js?v=6';
+import { daysBetween } from './utils.js?v=6';
+import { isActive } from './availability.js?v=6';
 
 const byDateTimeDesc = (a, b) => (a.dateKey + a.time < b.dateKey + b.time ? 1 : -1);
 
@@ -12,9 +12,16 @@ export function apptLabel(a, config = CONFIG) {
   return servicesSummary(a.services || [], config).label;
 }
 
-// Valor de um agendamento: o salvo nele, ou a soma atual dos serviços.
+// Valor de um agendamento, usado em TODOS os totais: o preço final (o que o barbeiro cobrou,
+// com desconto se houve); sem ele, o preço de tabela salvo; sem os dois, a tabela de combinações.
 export function apptPrice(a, config = CONFIG) {
+  if (Number.isFinite(a.priceFinal)) return a.priceFinal;
   return Number.isFinite(a.price) ? a.price : servicesSummary(a.services || [], config).price;
+}
+
+// Encaixe: agendamento criado pelo barbeiro direto na agenda do painel.
+export function isWalkIn(a) {
+  return a?.source === 'painel';
 }
 
 export function clientHistory(clientId, appointments) {

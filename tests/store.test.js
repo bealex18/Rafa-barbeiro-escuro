@@ -346,7 +346,7 @@ test('reconhecimento com vários serviços: repetir usa a mesma lista', () => {
 });
 
 test('schemaVersion novo: dados antigos (versão 1, um serviço por agendamento) resetam sozinhos', () => {
-  assert.equal(CONFIG.demo.schemaVersion, 3);
+  assert.equal(CONFIG.demo.schemaVersion, 4);
   const storage = createMemoryStorage();
   const seedDay = mk(WED, createMemoryStorage()).todayKey;
   const old = { schemaVersion: 1, seedDay, offsetDays: 3, settings: { loyaltyEnabled: true }, clients: [], appointments: [{ id: 'velho', serviceId: 'corte', dateKey: seedDay, time: '10:00', duration: 30, status: 'marcado', barberId: 'rafa' }] };
@@ -355,7 +355,7 @@ test('schemaVersion novo: dados antigos (versão 1, um serviço por agendamento)
   assert.equal(store.getAppointment('velho'), null);
   assert.ok(store.getAppointments().every((a) => Array.isArray(a.services) && a.services.length >= 1));
   const saved = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(saved.schemaVersion, 3);
+  assert.equal(saved.schemaVersion, 4);
   assert.equal('offsetDays' in saved, false);
   assert.equal('loyaltyEnabled' in saved.settings, false);
 });
@@ -463,7 +463,8 @@ test('dados salvos fora do formato (mesma versão) voltam ao cenário inicial se
   const { isValidData } = await import('../js/store.js');
   const storage = createMemoryStorage();
   const seedDay = mk(WED, createMemoryStorage()).todayKey;
-  const bad = { schemaVersion: CONFIG.demo.schemaVersion, seedDay, settings: {}, clients: [{ id: 'c1', name: 'A' }], appointments: [{ id: 'x', clientId: 'c1', clientName: 'A', serviceId: 'corte', dateKey: seedDay, time: '10:00', duration: 30, status: 'marcado' }] };
+  // serviço que não existe: não dá para corrigir; sem nada aproveitável, o cenário volta
+  const bad = { schemaVersion: CONFIG.demo.schemaVersion, seedDay, settings: {}, clients: [{ id: 'c1', name: 'A' }], appointments: [{ id: 'x', clientId: 'c1', clientName: 'A', serviceId: 'massagem', dateKey: seedDay, time: '10:00', duration: 30, status: 'marcado' }] };
   assert.equal(isValidData(bad), false);
   storage.setItem(STORAGE_KEY, JSON.stringify(bad));
   const store = mk(WED, storage);

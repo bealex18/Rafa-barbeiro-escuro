@@ -4,10 +4,10 @@
 // Cores: verde = atendido (já recebido), cinza = agendado (a receber), vermelho = cancelou ou faltou.
 // Gráficos em HTML/CSS, sem biblioteca, com tabela oculta para leitor de tela.
 
-import { formatBRL } from './config.js?v=4';
-import { HISTORY_FILTERS, filterHistory } from './insights.js?v=4';
-import { h } from './ui.js?v=4';
-import { parseDateKey, relativeDayLabel, shortDate } from './utils.js?v=4';
+import { formatBRL } from './config.js?v=6';
+import { HISTORY_FILTERS, filterHistory } from './insights.js?v=6';
+import { h } from './ui.js?v=6';
+import { parseDateKey, relativeDayLabel, shortDate } from './utils.js?v=6';
 
 export function monthTitle(todayKey) {
   const m = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(parseDateKey(todayKey));
@@ -190,7 +190,7 @@ function historyBlock(hist, todayKey, rerender) {
           return h(
             'li',
             { class: `vhist__row vhist__row--${a.group}` },
-            h('span', { class: 'vhist__who' }, h('strong', { text: a.clientName }), a.isNew && a.status === 'marcado' ? h('span', { class: 'tag tag--new', text: 'Novo' }) : null),
+            h('span', { class: 'vhist__who' }, h('strong', { text: a.clientName }), a.isNew && a.status === 'marcado' ? h('span', { class: 'tag tag--new', text: 'Novo' }) : null, a.source === 'painel' ? h('span', { class: 'tag tag--walkin', text: 'Encaixe' }) : null),
             h('span', { class: 'vhist__when', text: `${relativeDayLabel(a.dateKey, todayKey)}, ${shortDate(a.dateKey)} · ${a.time}` }),
             h('span', { class: 'vhist__what', text: a.label }),
             h('span', { class: 'vhist__value' }, a.group === 'lost' ? h('s', { text: formatBRL(a.value) }) : formatBRL(a.value)),

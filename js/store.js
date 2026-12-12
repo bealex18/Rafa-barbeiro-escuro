@@ -16,11 +16,11 @@
 // A interface NUNCA lê localStorage diretamente: tudo passa por aqui.
 // Este módulo não toca em window na importação (roda no Node para os testes).
 
-import { CONFIG, STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=4';
-import { normalizePhone, sanitizeText, timeToMin, uid } from './utils.js?v=4';
-import { availableSlots, checkInterval, computeDemoToday, isOpenDay, openDaysFrom, pickBarber } from './availability.js?v=4';
-import { buildSeed } from './demoSeed.js?v=4';
-import { absentClients, computeFinance, computeKpis, deriveClients, appointmentHistory, financeByCombo, financeByDay, searchAppointments, upcomingReceivables } from './insights.js?v=4';
+import { CONFIG, STATUSES, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=6';
+import { minToTime, normalizePhone, sanitizeText, timeToMin, uid } from './utils.js?v=6';
+import { availableSlots, checkInterval, computeDemoToday, fitConflicts, fitNote, freeUntil, isOpenDay, openDaysFrom, pickBarber } from './availability.js?v=6';
+import { buildSeed } from './demoSeed.js?v=6';
+import { absentClients, computeFinance, computeKpis, deriveClients, appointmentHistory, financeByCombo, financeByDay, searchAppointments, upcomingReceivables } from './insights.js?v=6';
 
 export const STORAGE_KEY = 'barbeiroautonomo.demo';
 
@@ -78,8 +78,77 @@ export function isValidData(data, config = CONFIG) {
       normalizeServiceIds(a.services, config) !== null &&
       Number.isFinite(a.duration) &&
       a.duration > 0 &&
-      Number.isFinite(a.price),
+      Number.isFinite(a.price) &&
+      Number.isFinite(a.priceFinal) &&
+      a.priceFinal >= 0,
   );
+}
+
+// Origem do agendamento: 'site' (cliente), 'painel' (encaixe do barbeiro) ou 'seed' (cenário).
+export const SOURCES = Object.freeze(['site', 'painel', 'seed']);
+const LEGACY_SOURCES = { encaixe: 'painel', panel: 'painel', walkin: 'painel' };
+
+// Preço final digitado pelo barbeiro no encaixe: número de 0 a 9999, até 2 casas.
+export function parsePrice(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'number' && !/\d/.test(String(value))) return null;
+  const n = typeof value === 'number' ? value : Number(String(value).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n > 9999) return null;
+  return Math.round(n * 100) / 100;
+}
+
+// "Salvar encaixe" só fica desativado se faltar o essencial: 1 serviço, o nome ou um valor válido.
+// Conflito de horário NUNCA entra aqui (o barbeiro decide).
+export function fitFormReady({ serviceIds = [], clientName = '', priceFinal = '', phone = '' } = {}, config = CONFIG) {
+  if (!normalizeServiceIds(serviceIds, config)) return { ok: false, reason: 'servico' };
+  if (sanitizeText(clientName, 40).length < 2) return { ok: false, reason: 'nome' };
+  if (parsePrice(priceFinal) === null) return { ok: false, reason: 'preco' };
+  if (String(phone ?? '').trim() && !normalizePhone(phone)) return { ok: false, reason: 'telefone' };
+  return { ok: true };
+}
+
+// Migração de dados salvos por versões anteriores (mesmo dia do cenário):
+//   - serviço único (serviceId/service) ou serviceIds viram a lista `services`;
+//   - sem duração: soma dos serviços; sem preço: tabela de combinações; sem preço final: o de tabela;
+//   - source 'encaixe' vira 'painel'.
+// Agendamento sem serviço identificável (ou sem cliente) é DESCARTADO, nunca fica com valor zero.
+export function migrateData(data, config = CONFIG) {
+  if (!data || !Array.isArray(data.clients) || !Array.isArray(data.appointments)) return { data: null, dropped: 0, changed: false };
+  const clientIds = new Set(data.clients.filter((c) => c && typeof c.id === 'string').map((c) => c.id));
+  let dropped = 0;
+  let changed = data.schemaVersion !== config.demo.schemaVersion;
+  const appointments = [];
+  for (const raw of data.appointments) {
+    if (!raw || typeof raw !== 'object' || !clientIds.has(raw.clientId)) {
+      dropped++;
+      continue;
+    }
+    const ids = normalizeServiceIds(raw.services ?? raw.serviceIds ?? raw.serviceId ?? raw.service, config);
+    if (!ids) {
+      dropped++;
+      continue;
+    }
+    const sum = servicesSummary(ids, config);
+    const a = { ...raw, services: sum.ids };
+    delete a.serviceIds;
+    delete a.serviceId;
+    delete a.service;
+    if (!(Number.isFinite(a.duration) && a.duration > 0)) a.duration = sum.duration;
+    if (!Number.isFinite(a.price)) a.price = sum.price;
+    const final = parsePrice(a.priceFinal);
+    a.priceFinal = final === null ? a.price : final;
+    if (LEGACY_SOURCES[a.source]) a.source = LEGACY_SOURCES[a.source];
+    if (!SOURCES.includes(a.source)) a.source = 'site';
+    if (JSON.stringify(a) !== JSON.stringify(raw)) changed = true;
+    appointments.push(a);
+  }
+  if (dropped) changed = true;
+  // Nada aproveitável: volta ao cenário inicial (melhor que uma agenda vazia sem explicação).
+  if (!appointments.length) return { data: null, dropped, changed: true };
+  // Só os campos do formato atual (campos de versões antigas, como offsetDays, saem).
+  const settings = { keepPanelOpen: Boolean(data.settings?.keepPanelOpen) };
+  const clean = { schemaVersion: config.demo.schemaVersion, seedDay: data.seedDay, settings, clients: data.clients, appointments };
+  return { data: clean, dropped, changed: changed || JSON.stringify(clean) !== JSON.stringify(data) };
 }
 
 const TRANSITIONS = { marcado: ['atendido', 'faltou', 'cancelado'] };
@@ -137,13 +206,14 @@ export class LocalDataStore {
     } catch {
       parsed = null;
     }
-    const valid =
-      parsed &&
-      parsed.schemaVersion === this.config.demo.schemaVersion &&
-      parsed.seedDay === this.todayKey && // cenário é relativo ao dia: dia novo, cenário novo
-      isValidData(parsed, this.config);
-    if (valid) {
-      this.state = parsed;
+    // Cenário é relativo ao dia: dia novo, cenário novo. No mesmo dia, dados de versões
+    // anteriores são migrados (e o que não dá para corrigir é descartado, sem tela em branco).
+    const sameDay = parsed && parsed.seedDay === this.todayKey && Number(parsed.schemaVersion) <= this.config.demo.schemaVersion;
+    const migrated = sameDay ? migrateData(parsed, this.config) : { data: null };
+    this.lastMigration = migrated.data ? { dropped: migrated.dropped } : null;
+    if (migrated.data && isValidData(migrated.data, this.config)) {
+      this.state = migrated.data;
+      if (migrated.changed) this.save();
     } else {
       this.state = this.freshState();
       this.save();
@@ -201,15 +271,33 @@ export class LocalDataStore {
     return availableSlots({ dateKey, serviceIds, serviceId, barberId, appointments: this.state.appointments, config: this.config, now: this.nowRef() });
   }
 
+  // Até que horário o barbeiro está livre a partir de `time` (null se o início já está ocupado).
+  getFreeUntil({ barberId, dateKey, time }) {
+    const m = freeUntil({ barberId, dateKey, time, appointments: this.state.appointments, config: this.config });
+    return m === null ? null : minToTime(m);
+  }
+
+  // O que o encaixe atravessa (outros clientes, almoço, fim do expediente): só para a nota
+  // informativa da janela "Encaixar". Nunca bloqueia.
+  getFitConflicts({ barberId, dateKey, time, serviceIds }) {
+    const ids = normalizeServiceIds(serviceIds, this.config);
+    if (!ids) return null;
+    return fitConflicts({ barberId, dateKey, time, duration: servicesSummary(ids, this.config).duration, appointments: this.state.appointments, config: this.config });
+  }
+
   findClientByPhone(phone) {
     const p = normalizePhone(phone);
     if (!p) return null;
     return this.getClients().find((c) => c.phone === p) || null;
   }
 
-  // input: { serviceIds (1 a 3, sem repetir), barberId ('any' ou id), dateKey, time, clientName, phone, source,
-  //          acceptTerms, consentWhatsapp }
-  // Com source 'site' (cliente no site): WhatsApp e aceite dos Termos de Serviço são obrigatórios.
+  // Caminho ÚNICO de criação, para o site e para o encaixe do painel (mesmo formato de dados).
+  // input: { serviceIds (1 a 3, sem repetir), barberId ('any' ou id), dateKey, time, clientName, phone,
+  //          source ('site' | 'painel'), acceptTerms, consentWhatsapp, priceFinal, alreadyDone }
+  // source 'site' (cliente no site): WhatsApp e aceite dos Termos de Serviço são obrigatórios; preço sempre o de tabela.
+  // source 'painel' (encaixe do barbeiro): WhatsApp opcional; priceFinal editável; alreadyDone cria já "atendido";
+  //   sem checagem de conflito de horário (o barbeiro decide; o resultado traz `note` se houver sobreposição).
+  //   O site do cliente (js/site.js) sempre envia source 'site' e passa por toda a revalidação.
   createAppointment(input) {
     const ids = normalizeServiceIds(input.serviceIds ?? input.serviceId, this.config);
     if (!ids) return { ok: false, reason: 'servico', message: `Escolha de 1 a ${this.config.maxServicesPerBooking} serviços, sem repetir.` };
@@ -217,22 +305,44 @@ export class LocalDataStore {
     const name = sanitizeText(input.clientName ?? '', 40);
     if (name.length < 2) return { ok: false, reason: 'nome', message: 'Informe o nome.' };
     const phone = normalizePhone(input.phone);
-    const fromSite = input.source === 'site'; // agendamento feito pelo cliente no site
+    const source = LEGACY_SOURCES[input.source] || input.source;
+    if (input.source !== undefined && !SOURCES.includes(source)) return { ok: false, reason: 'origem', message: 'Origem do agendamento inválida.' };
+    const fromSite = source === 'site'; // agendamento feito pelo cliente no site
+    const fromPanel = source === 'painel'; // encaixe feito pelo barbeiro na agenda
+    if (input.phone && String(input.phone).trim() && !phone && fromPanel) return { ok: false, reason: 'telefone', message: 'WhatsApp inválido. Corrija ou deixe em branco.' };
+    let priceFinal = sum.price;
+    if (fromPanel && input.priceFinal !== undefined && input.priceFinal !== null && input.priceFinal !== '') {
+      priceFinal = parsePrice(input.priceFinal);
+      if (priceFinal === null) return { ok: false, reason: 'preco', message: 'Informe um valor válido, de 0 a 9999 reais.' };
+    }
+    const alreadyDone = fromPanel && input.alreadyDone === true;
+    if (alreadyDone && input.dateKey !== this.todayKey) return { ok: false, reason: 'atendido-fora-de-hoje', message: '"Já atendido agora" só vale para hoje.' };
     if (fromSite && input.acceptTerms !== true) return { ok: false, reason: 'termos', message: 'Aceite os Termos de Serviço para marcar.' };
     if ((input.requirePhone || fromSite) && !phone) return { ok: false, reason: 'telefone', message: 'Informe um WhatsApp válido com DDD.' };
     if (!isOpenDay(input.dateKey, this.config)) return { ok: false, reason: 'fechado', message: 'Não tem atendimento nesse dia.' };
 
-    // Revalida tudo no momento de salvar (a agenda pode ter mudado em outra aba).
-    const params = { dateKey: input.dateKey, time: input.time, duration: sum.duration, appointments: this.state.appointments, config: this.config, now: this.nowRef() };
+    // Quem manda na agenda é o barbeiro: o encaixe do painel NUNCA é recusado por conflito de
+    // horário (próximo cliente, almoço, fim do expediente, sobreposição). Ele só recebe uma nota
+    // informativa na janela. Qualquer outra origem (o site do cliente) revalida tudo, sempre.
     let barberId = input.barberId;
-    if (!barberId || barberId === 'any') {
-      barberId = pickBarber(params);
-      if (!barberId) return { ok: false, reason: 'ocupado', message: 'Esse horário acabou de ser ocupado. Escolha outro.' };
+    let conflicts = null;
+    if (fromPanel) {
+      if (!barberId || barberId === 'any') barberId = this.config.barbers[0].id;
+      if (!getBarber(barberId, this.config)) return { ok: false, reason: 'barbeiro', message: 'Barbeiro não encontrado.' };
+      if (!Number.isFinite(timeToMin(input.time))) return { ok: false, reason: 'invalido', message: 'Horário inválido.' };
+      conflicts = fitConflicts({ barberId, dateKey: input.dateKey, time: input.time, duration: sum.duration, appointments: this.state.appointments, config: this.config });
     } else {
-      const check = checkInterval({ ...params, barberId });
-      if (!check.ok) {
-        const message = check.reason === 'passou' ? 'Esse horário já passou.' : 'Esse horário não está mais livre. Escolha outro.';
-        return { ok: false, reason: check.reason, message };
+      // Revalida tudo no momento de salvar (a agenda pode ter mudado em outra aba).
+      const params = { dateKey: input.dateKey, time: input.time, duration: sum.duration, appointments: this.state.appointments, config: this.config, now: this.nowRef() };
+      if (!barberId || barberId === 'any') {
+        barberId = pickBarber(params);
+        if (!barberId) return { ok: false, reason: 'ocupado', message: 'Esse horário acabou de ser ocupado. Escolha outro.' };
+      } else {
+        const check = checkInterval({ ...params, barberId });
+        if (!check.ok) {
+          const message = check.reason === 'passou' ? 'Esse horário já passou.' : 'Esse horário não está mais livre. Escolha outro.';
+          return { ok: false, reason: check.reason, message };
+        }
       }
     }
 
@@ -258,16 +368,17 @@ export class LocalDataStore {
       dateKey: input.dateKey,
       time: input.time,
       duration: sum.duration,
-      price: sum.price, // valor interno de exemplo (só o painel mostra)
-      status: 'marcado',
-      source: input.source || 'site',
+      price: sum.price, // preço de tabela da combinação (valor interno de exemplo; só o painel mostra)
+      priceFinal, // o que foi cobrado: usado em todos os totais
+      status: alreadyDone ? 'atendido' : 'marcado',
+      source: source || 'site',
       ...(fromSite ? { termsAccepted: true, consentWhatsapp } : {}),
-      isNew: (input.source || 'site') === 'site',
+      isNew: (source || 'site') === 'site',
       createdAt: new Date().toISOString(),
     };
     this.state.appointments.push(appointment);
     this.commit('create');
-    return { ok: true, appointment: { ...appointment } };
+    return { ok: true, appointment: { ...appointment }, ...(conflicts?.any ? { note: fitNote(conflicts) } : {}) };
   }
 
   updateAppointmentStatus(id, status) {

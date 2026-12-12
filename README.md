@@ -53,6 +53,23 @@ A barra de demonstração fica fixa no topo de todas as páginas, sem recolher a
 
 Controle em `js/config.js`: `demo.showPanelLink: true`. **Na versão final, use `false`**: o botão some e o painel só abre pelo endereço `/painel/` e pela senha.
 
+## Encaixe pelo painel ("+ Encaixar")
+
+Quando o barbeiro toca em **+ Encaixar** num horário livre, abre uma janela (no celular, folha em tela cheia que sobe de baixo, com o botão de salvar fixo no rodapé):
+
+- **Serviços** Corte, Barba e Sobrancelha em cartões que marcam e desmarcam (1 a 3, contador "2 de 3"). Ao menos 1 fica sempre marcado.
+- **Ao vivo:** pedido, duração total, horário de início e fim, e o valor da **mesma tabela `comboPrices`** do site.
+- **Valor cobrado:** vem com o preço da combinação e pode ser alterado (desconto). O agendamento guarda `price` (tabela) e `priceFinal` (cobrado). **Todos os totais usam `priceFinal`.**
+- **Cliente:** nome obrigatório (sugere clientes que já vieram) e WhatsApp **opcional**. O WhatsApp obrigatório vale só para o agendamento do site.
+- **"Já atendido agora"** (desligado por padrão, só hoje): o agendamento nasce `atendido` e entra em "Arrecadado".
+- **Barbeiro:** o da coluna tocada; a escolha aparece quando há mais de um.
+- **Quem manda na agenda é o barbeiro.** O encaixe nunca é recusado por horário: pode passar do próximo cliente, atravessar o almoço, passar do fim do expediente ou sobrepor outro agendamento. A janela só mostra uma nota neutra ("Vai até 14:25, passando do horário de Fulano (14:00). Será salvo mesmo assim."). "Salvar encaixe" só fica desativado sem serviço, sem nome ou com valor inválido.
+- **Sobreposição na agenda:** nada é escondido nem cancelado. No computador, os sobrepostos ficam lado a lado na mesma célula; no celular, empilhados. Cada um leva a etiqueta **Sobreposto** e pode ser concluído, marcado como falta ou cancelado sozinho.
+
+Por dentro, o encaixe usa o **mesmo** `createAppointment` do site, com `source: 'painel'`, que dispensa só a checagem de conflito. O site envia sempre `source: 'site'`, e qualquer origem diferente de `'painel'` revalida tudo (expediente, almoço, outros agendamentos e duração inteira). O encaixe bloqueia todos os horários que a duração cobre, e o site não consegue marcar neles. Na agenda e no Histórico ele aparece com a etiqueta **Encaixe**, com os serviços e o valor.
+
+**Migração (`schemaVersion` 4):** dados salvos no mesmo dia por versões anteriores são corrigidos ao carregar. Serviço único (`serviceId`/`service`) ou `serviceIds` viram `services`; preço e duração faltando vêm da tabela; `priceFinal` faltando recebe o preço de tabela; `source: 'encaixe'` vira `'painel'`. Agendamento sem serviço identificável é descartado (nunca fica com valor zero). Se nada sobrar, a demo volta ao cenário inicial.
+
 ## Painel: janela "Valores" e busca
 
 - Botão **Valores** no cabeçalho do painel (no celular, também "Ver valores do mês" em destaque no topo). Abre uma janela (tela cheia no celular, ~960px no computador) com o título "Valores de [mês]" e a etiqueta "Valores de exemplo da demo":
@@ -67,7 +84,7 @@ Controle em `js/config.js`: `demo.showPanelLink: true`. **Na versão final, use 
 
 ## Cache e arquivos versionados (importante ao editar)
 
-Todo CSS e JS local é carregado com `?v=N` (hoje `?v=4`) (nos `<link>`/`<script>` do HTML e em cada `import` dos módulos). **Ao publicar qualquer mudança, suba o N em todos os arquivos** (um teste confere que estão iguais). Sem isso, o navegador pode reaproveitar um arquivo antigo em cache junto com outro novo e a página quebra. No Netlify, `netlify.toml` também manda revalidar CSS e JS.
+Todo CSS e JS local é carregado com `?v=N` (hoje `?v=6`) (nos `<link>`/`<script>` do HTML e em cada `import` dos módulos). **Ao publicar qualquer mudança, suba o N em todos os arquivos** (um teste confere que estão iguais). Sem isso, o navegador pode reaproveitar um arquivo antigo em cache junto com outro novo e a página quebra. No Netlify, `netlify.toml` também manda revalidar CSS e JS.
 
 Se mesmo assim o JavaScript não subir, a página mostra um aviso com **Recarregar** e **Reiniciar demo** em vez de ficar vazia, e cada seção (horários, serviços, galeria, agenda, cartões, sumidos, Valores) mostra "Não foi possível carregar" com **Reiniciar demo** se falhar sozinha. Dados salvos fora do formato atual voltam ao cenário inicial.
 
