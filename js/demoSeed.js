@@ -2,9 +2,9 @@
 // Todas as datas são OFFSETS relativos a demoToday, nunca datas fixas,
 // e sempre caem em dias abertos. Cada agendamento guarda uma lista de serviços.
 
-import { CONFIG, servicesSummary } from './config.js?v=6';
-import { addDays } from './utils.js?v=6';
-import { checkInterval, gridTimes, isOpenDay, openDaysFrom, openDayAtLeastDaysAgo } from './availability.js?v=6';
+import { CONFIG, servicesSummary } from './config.js?v=8';
+import { addDays } from './utils.js?v=8';
+import { checkInterval, gridTimes, isOpenDay, openDaysFrom, openDayAtLeastDaysAgo } from './availability.js?v=8';
 
 // [id, nome, telefone canônico]
 const CLIENTS = [
@@ -125,6 +125,7 @@ export function buildSeed(todayKey, config = CONFIG) {
       status,
       source: 'seed',
       isNew: false,
+      seenByBarber: true, // o cenário começa sem bolinhas de "novo" na agenda
       createdAt: 'seed',
     });
   };

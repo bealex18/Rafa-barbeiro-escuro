@@ -1,9 +1,9 @@
 // Dados derivados (puros): histórico do cliente, clientes sumidos, KPIs do dia,
 // números do mês e busca por nome. Só "atendido" conta como atendimento concluído.
 
-import { CONFIG, getBarber, servicesSummary } from './config.js?v=6';
-import { daysBetween } from './utils.js?v=6';
-import { isActive } from './availability.js?v=6';
+import { CONFIG, getBarber, servicesSummary } from './config.js?v=8';
+import { daysBetween } from './utils.js?v=8';
+import { isActive } from './availability.js?v=8';
 
 const byDateTimeDesc = (a, b) => (a.dateKey + a.time < b.dateKey + b.time ? 1 : -1);
 
@@ -188,4 +188,34 @@ export function upcomingReceivables(appointments, todayKey, limit = 8, config = 
     more: Math.max(0, all.length - limit),
     total: all.reduce((t, a) => t + apptPrice(a, config), 0),
   };
+}
+
+// ---------- Bolinha de "agendamento novo ainda não visto" (abas de dia da agenda) ----------
+// Conta só o que veio do site, ainda não foi visto pelo barbeiro e continua "marcado".
+// Encaixe do barbeiro (source 'painel') nunca conta.
+export function isUnseen(a) {
+  return a?.source === 'site' && a.seenByBarber === false && a.status === 'marcado';
+}
+
+// { dateKey: quantidade } dos não vistos do barbeiro ('all' = todos os barbeiros).
+export function unseenCountByDay(appointments, barberId = 'all') {
+  const out = {};
+  for (const a of appointments) {
+    if (!isUnseen(a) || (barberId !== 'all' && a.barberId !== barberId)) continue;
+    out[a.dateKey] = (out[a.dateKey] || 0) + 1;
+  }
+  return out;
+}
+
+// { barberId: quantidade } dos não vistos, para as abas de barbeiro.
+export function unseenCountByBarber(appointments) {
+  const out = {};
+  for (const a of appointments) if (isUnseen(a)) out[a.barberId] = (out[a.barberId] || 0) + 1;
+  return out;
+}
+
+// Texto da bolinha: '' (sem bolinha), '1'...'9' ou '9+'.
+export function badgeText(n) {
+  if (!(n > 0)) return '';
+  return n > 9 ? '9+' : String(n);
 }

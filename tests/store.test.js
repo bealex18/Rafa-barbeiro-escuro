@@ -346,7 +346,7 @@ test('reconhecimento com vários serviços: repetir usa a mesma lista', () => {
 });
 
 test('schemaVersion novo: dados antigos (versão 1, um serviço por agendamento) resetam sozinhos', () => {
-  assert.equal(CONFIG.demo.schemaVersion, 4);
+  assert.equal(CONFIG.demo.schemaVersion, 5);
   const storage = createMemoryStorage();
   const seedDay = mk(WED, createMemoryStorage()).todayKey;
   const old = { schemaVersion: 1, seedDay, offsetDays: 3, settings: { loyaltyEnabled: true }, clients: [], appointments: [{ id: 'velho', serviceId: 'corte', dateKey: seedDay, time: '10:00', duration: 30, status: 'marcado', barberId: 'rafa' }] };
@@ -355,7 +355,7 @@ test('schemaVersion novo: dados antigos (versão 1, um serviço por agendamento)
   assert.equal(store.getAppointment('velho'), null);
   assert.ok(store.getAppointments().every((a) => Array.isArray(a.services) && a.services.length >= 1));
   const saved = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(saved.schemaVersion, 4);
+  assert.equal(saved.schemaVersion, 5);
   assert.equal('offsetDays' in saved, false);
   assert.equal('loyaltyEnabled' in saved.settings, false);
 });

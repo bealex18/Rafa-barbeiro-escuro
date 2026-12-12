@@ -1,12 +1,12 @@
 // Site do cliente (/): seções, prévia de horários e agendamento em 3 passos.
 
-import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=6';
-import { LocalDataStore } from './store.js?v=6';
-import { resolveBranding } from './branding.js?v=6';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref } from './ui.js?v=6';
-import { mountGbaFooter } from './gba.js?v=6';
-import { setupBarberMotion } from './motion.js?v=6';
-import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin } from './utils.js?v=6';
+import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=8';
+import { LocalDataStore } from './store.js?v=8';
+import { resolveBranding } from './branding.js?v=8';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref } from './ui.js?v=8';
+import { mountGbaFooter } from './gba.js?v=8';
+import { setupBarberMotion } from './motion.js?v=8';
+import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin } from './utils.js?v=8';
 
 const store = new LocalDataStore();
 const branding = resolveBranding({ search: window.location.search, session: safeSession() });

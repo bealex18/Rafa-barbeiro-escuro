@@ -70,6 +70,16 @@ Por dentro, o encaixe usa o **mesmo** `createAppointment` do site, com `source: 
 
 **Migração (`schemaVersion` 4):** dados salvos no mesmo dia por versões anteriores são corrigidos ao carregar. Serviço único (`serviceId`/`service`) ou `serviceIds` viram `services`; preço e duração faltando vêm da tabela; `priceFinal` faltando recebe o preço de tabela; `source: 'encaixe'` vira `'painel'`. Agendamento sem serviço identificável é descartado (nunca fica com valor zero). Se nada sobrar, a demo volta ao cenário inicial.
 
+## Bolinha de agendamento novo (abas de dia da agenda)
+
+Quando um cliente marca pelo site, o quadradinho do dia no painel ganha uma **bolinha vermelha com o número** (no canto superior direito, metade para fora da borda; 22px no computador, 24px no celular) de agendamentos novos ainda não vistos ("1", "2"... acima de 9, "9+"). Com o painel aberto (em outra aba ou aparelho com o mesmo armazenamento), ela aparece na hora pela sincronização existente (`storage`, `visibilitychange`, `focus`, `pageshow`) e pulsa uma vez (sem pulsar com movimento reduzido).
+
+- **Some só ao clicar.** Abrir o dia, trocar de aba ou recarregar **não** apaga a bolinha. Ela desce 1 quando o barbeiro clica no agendamento novo (o cartão tem um pontinho vermelho no canto até ser clicado), quando escolhe o cliente na busca ou quando chega pelo link do agendamento (`/painel/?ag=<id>`). O "visto" fica salvo.
+- **Conta** só agendamentos do site (`source: 'site'`) com `seenByBarber: false` e status `marcado`. Encaixe do barbeiro nunca conta; concluir, faltar ou cancelar tira da contagem.
+- **Vários barbeiros:** as abas de dia mostram os novos do barbeiro selecionado, e cada aba de barbeiro mostra o total dele.
+- **Início e "Reiniciar demo":** sem bolinhas (tudo visto). Dados antigos (`schemaVersion` 5) são migrados como vistos.
+- Contagem em funções puras de `js/insights.js`: `unseenCountByDay(appointments, barberId)`, `unseenCountByBarber`, `badgeText`. O store marca com `markAppointmentSeen(id)`.
+
 ## Painel: janela "Valores" e busca
 
 - Botão **Valores** no cabeçalho do painel (no celular, também "Ver valores do mês" em destaque no topo). Abre uma janela (tela cheia no celular, ~960px no computador) com o título "Valores de [mês]" e a etiqueta "Valores de exemplo da demo":
@@ -84,7 +94,7 @@ Por dentro, o encaixe usa o **mesmo** `createAppointment` do site, com `source: 
 
 ## Cache e arquivos versionados (importante ao editar)
 
-Todo CSS e JS local é carregado com `?v=N` (hoje `?v=6`) (nos `<link>`/`<script>` do HTML e em cada `import` dos módulos). **Ao publicar qualquer mudança, suba o N em todos os arquivos** (um teste confere que estão iguais). Sem isso, o navegador pode reaproveitar um arquivo antigo em cache junto com outro novo e a página quebra. No Netlify, `netlify.toml` também manda revalidar CSS e JS.
+Todo CSS e JS local é carregado com `?v=N` (hoje `?v=8`) (nos `<link>`/`<script>` do HTML e em cada `import` dos módulos). **Ao publicar qualquer mudança, suba o N em todos os arquivos** (um teste confere que estão iguais). Sem isso, o navegador pode reaproveitar um arquivo antigo em cache junto com outro novo e a página quebra. No Netlify, `netlify.toml` também manda revalidar CSS e JS.
 
 Se mesmo assim o JavaScript não subir, a página mostra um aviso com **Recarregar** e **Reiniciar demo** em vez de ficar vazia, e cada seção (horários, serviços, galeria, agenda, cartões, sumidos, Valores) mostra "Não foi possível carregar" com **Reiniciar demo** se falhar sozinha. Dados salvos fora do formato atual voltam ao cenário inicial.
 

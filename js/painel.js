@@ -2,16 +2,16 @@
 // agenda (tabela no computador, lista de cartões no celular) e clientes sumidos.
 // Tudo lido e escrito via DataStore. "Reiniciar demo" fica na barra de demonstração do topo.
 
-import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=6';
-import { apptLabel, apptPrice, isWalkIn } from './insights.js?v=6';
-import { LocalDataStore, fitFormReady, parsePrice } from './store.js?v=6';
-import { resolveBranding, withBranding } from './branding.js?v=6';
-import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=6';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady } from './ui.js?v=6';
-import { renderValues } from './valores.js?v=6';
-import { mountGbaFooter } from './gba.js?v=6';
-import { tapBounce } from './motion.js?v=6';
-import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone } from './utils.js?v=6';
+import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=8';
+import { apptLabel, apptPrice, badgeText, isUnseen, isWalkIn, unseenCountByBarber, unseenCountByDay } from './insights.js?v=8';
+import { LocalDataStore, fitFormReady, parsePrice } from './store.js?v=8';
+import { resolveBranding, withBranding } from './branding.js?v=8';
+import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=8';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady } from './ui.js?v=8';
+import { renderValues } from './valores.js?v=8';
+import { mountGbaFooter } from './gba.js?v=8';
+import { tapBounce } from './motion.js?v=8';
+import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone } from './utils.js?v=8';
 
 const store = new LocalDataStore();
 const session = safeSession();
@@ -145,6 +145,7 @@ function goToAppointment(a) {
   ui.dateKey = a.dateKey;
   if (ui.barberId !== 'all') ui.barberId = a.barberId;
   ui.highlightId = a.id;
+  store.markAppointmentSeen(a.id); // escolher o cliente na busca conta como "visto"
   renderAgenda(); // rola até o cartão, centraliza e pisca (ver flashAppointment)
 }
 
@@ -182,30 +183,64 @@ function visibleBarbers() {
   return ui.barberId === 'all' ? CONFIG.barbers : CONFIG.barbers.filter((b) => b.id === ui.barberId);
 }
 
+// Bolinha vermelha com número: agendamentos novos do site ainda não vistos (circular, para não
+// confundir com o vermelho de cancelado/faltou). Pulsa uma vez quando o número sobe.
+const shownBadges = new Map(); // chave da aba -> último número mostrado (para a pulsada)
+let badgesReady = false;
+function badge(key, n) {
+  const text = badgeText(n);
+  const prev = shownBadges.get(key) || 0;
+  shownBadges.set(key, n);
+  if (!text) return null;
+  const pulse = badgesReady && n > prev && !reduceMotion();
+  return h('span', { class: `nbadge${pulse ? ' is-pulse' : ''}`, 'aria-hidden': 'true', text });
+}
+const novosText = (n) => `${n} ${n === 1 ? 'agendamento novo' : 'agendamentos novos'}`;
+
+// Abrir um dia NÃO marca nada como visto: a bolinha só desce quando o barbeiro clica no agendamento novo.
+function openDay(key) {
+  ui.dateKey = key;
+  renderAgenda();
+}
+
 function renderFilters() {
   const days = store.getOpenDays();
   // Um dia fora das abas (resultado da busca, por exemplo) ganha uma aba própria.
   if (!ui.dateKey) ui.dateKey = days[0];
   if (!days.includes(ui.dateKey)) days.unshift(ui.dateKey);
+  const all = store.getAppointments();
+  const byDay = unseenCountByDay(all, ui.barberId);
   $('#day-tabs').replaceChildren(
-    ...days.map((key) =>
-      h(
+    ...days.map((key) => {
+      const n = byDay[key] || 0;
+      const label = `${relativeDayLabel(key, store.todayKey)} ${shortDate(key)}`;
+      return h(
         'button',
-        { class: 'day-btn', type: 'button', 'aria-pressed': String(ui.dateKey === key), onclick: () => ((ui.dateKey = key), renderAgenda()) },
+        { class: `day-btn${n ? ' has-badge' : ''}`, type: 'button', 'aria-pressed': String(ui.dateKey === key), 'aria-label': n ? `${label}, ${novosText(n)}` : label, onclick: () => openDay(key) },
         h('span', { class: 'day-btn__main', text: relativeDayLabel(key, store.todayKey) }),
         h('span', { class: 'day-btn__sub', text: shortDate(key) }),
-      ),
-    ),
+        badge(`day:${ui.barberId}:${key}`, n),
+      );
+    }),
   );
+  const byBarber = unseenCountByBarber(all);
+  const total = Object.values(byBarber).reduce((t, n) => t + n, 0);
   const options = [{ id: 'all', name: 'Todos' }, ...CONFIG.barbers];
   $('#barber-tabs').replaceChildren(
-    ...options.map((b) =>
-      h('button', { class: 'seg__btn', type: 'button', 'aria-pressed': String(ui.barberId === b.id), onclick: () => ((ui.barberId = b.id), renderAgenda()), text: b.name }),
-    ),
+    ...options.map((b) => {
+      const n = b.id === 'all' ? total : byBarber[b.id] || 0;
+      return h(
+        'button',
+        { class: `seg__btn${n ? ' has-badge' : ''}`, type: 'button', 'aria-pressed': String(ui.barberId === b.id), 'aria-label': n ? `${b.name}, ${novosText(n)}` : b.name, onclick: () => ((ui.barberId = b.id), renderAgenda()) },
+        h('span', { text: b.name }),
+        badge(`barber:${b.id}`, n),
+      );
+    }),
   );
   // Um barbeiro só: não tem filtro de barbeiro.
   $('#barber-tabs').hidden = CONFIG.barbers.length === 1;
   $('#agenda-day').textContent = `${relativeDayLabel(ui.dateKey, store.todayKey)}, ${shortDate(ui.dateKey)}`;
+  badgesReady = true;
 }
 
 // Celular: lista compacta de cartões. Computador: tabela (horários x barbeiro).
@@ -404,13 +439,17 @@ function freeRow(b, times) {
 // Ids sobrepostos da agenda em tela (etiqueta "Sobreposto").
 let agendaOverlaps = new Set();
 const overlapTag = (a) => (agendaOverlaps.has(a.id) ? h('span', { class: 'tag tag--overlap', text: 'Sobreposto' }) : null);
+// Pontinho vermelho no canto do cartão: agendamento novo do site que o barbeiro ainda não clicou.
+const unseenDot = (a) => (isUnseen(a) ? h('span', { class: 'ndot', 'aria-hidden': 'true' }) : null);
+const unseenSay = (a) => (isUnseen(a) ? ', ainda não visto' : '');
 
 function apptCard(a) {
   const label = apptLabel(a);
   const isNew = a.isNew && a.status === 'marcado';
   return h(
     'button',
-    { class: `mcard appt appt--${a.status}${isNew ? ' appt--new' : ''}`, type: 'button', 'data-appt': a.id, onclick: () => openDetail(a.id), 'aria-label': `${a.time}, ${a.clientName}, ${label}. ${STATUS_LABEL[a.status]}${isNew ? ', novo pelo site' : ''}. Abrir detalhes.` },
+    { class: `mcard appt appt--${a.status}${isNew ? ' appt--new' : ''}${isUnseen(a) ? ' is-unseen' : ''}`, type: 'button', 'data-appt': a.id, onclick: () => openDetail(a.id), 'aria-label': `${a.time}, ${a.clientName}, ${label}. ${STATUS_LABEL[a.status]}${isNew ? ', novo pelo site' : ''}${unseenSay(a)}. Abrir detalhes.` },
+    unseenDot(a),
     h('span', { class: 'mcard__time' }, h('strong', { text: a.time }), h('small', { text: minToTime(timeToMin(a.time) + a.duration) })),
     h('span', { class: 'mcard__main' }, h('span', { class: 'appt__name', text: a.clientName }), h('span', { class: 'appt__meta', text: `${label} · ${formatBRL(apptPrice(a))}` })),
     h('span', { class: 'mcard__tags' }, isNew ? h('span', { class: 'tag tag--new', text: 'Novo' }) : null, isWalkIn(a) ? h('span', { class: 'tag tag--walkin', text: 'Encaixe' }) : null, overlapTag(a), h('span', { class: `tag status--${a.status}`, text: STATUS_LABEL[a.status] })),
@@ -437,7 +476,8 @@ function apptCell(a) {
   if (a.status === 'atendido') tags.push(h('span', { class: 'tag status--atendido', text: 'Atendido' }));
   return h(
     'button',
-    { class: `appt appt--${a.status}${isNew ? ' appt--new' : ''}`, type: 'button', 'data-appt': a.id, onclick: () => openDetail(a.id), 'aria-label': `${a.clientName}, ${label}, ${a.time}. ${STATUS_LABEL[a.status]}. Abrir detalhes.` },
+    { class: `appt appt--${a.status}${isNew ? ' appt--new' : ''}${isUnseen(a) ? ' is-unseen' : ''}`, type: 'button', 'data-appt': a.id, onclick: () => openDetail(a.id), 'aria-label': `${a.clientName}, ${label}, ${a.time}. ${STATUS_LABEL[a.status]}${unseenSay(a)}. Abrir detalhes.` },
+    unseenDot(a),
     h('span', { class: 'appt__name', text: a.clientName }),
     h('span', { class: 'appt__meta', text: `${a.time}–${minToTime(timeToMin(a.time) + a.duration)} · ${label} · ${formatBRL(apptPrice(a))}` }),
     tags.length ? h('span', { class: 'appt__tags' }, ...tags) : null,
@@ -456,6 +496,7 @@ function closedLine(a) {
 
 // ---------- Detalhe do atendimento (ações) ----------
 function openDetail(id) {
+  store.markAppointmentSeen(id); // clicar no agendamento novo: a bolinha do dia desce 1
   const a = store.getAppointment(id);
   if (!a) return;
   const client = store.getClients().find((c) => c.id === a.clientId);
@@ -738,6 +779,7 @@ function startApp() {
     if (a) {
       ui.dateKey = a.dateKey;
       if (ui.barberId !== 'all') ui.barberId = a.barberId;
+      store.markAppointmentSeen(a.id); // chegou pelo link do agendamento, que abre selecionado: conta como visto
     } else {
       ui.highlightId = null;
     }

@@ -279,7 +279,7 @@ test('WhatsApp é opcional no encaixe e obrigatório no site', () => {
 });
 
 test('migração: encaixe antigo sem services ou sem preço é corrigido; sem serviço identificável é descartado', () => {
-  assert.equal(CONFIG.demo.schemaVersion, 4);
+  assert.equal(CONFIG.demo.schemaVersion, 5);
   const seedStore = mk();
   const seedDay = seedStore.todayKey;
   const day = emptyDay(seedStore);
@@ -318,7 +318,7 @@ test('migração: encaixe antigo sem services ou sem preço é corrigido; sem se
   assert.equal(store.getAppointments().length, old.appointments.length - 2);
   assert.ok(store.getAppointments().every((a) => Number.isFinite(a.priceFinal) && a.services.length >= 1));
   const saved = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(saved.schemaVersion, 4);
+  assert.equal(saved.schemaVersion, 5);
   assert.equal(isValidData(saved), true);
   assert.ok(store.getValues().history.items.some((a) => a.id === 'old_list' && a.value === 50));
 

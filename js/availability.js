@@ -2,8 +2,8 @@
 // Regras: grade de 30 min, expediente, almoço/bloqueios, agendamentos ativos
 // e duração INTEGRAL dos serviços somados (bloqueia todo horário que o intervalo sobrepõe).
 
-import { CONFIG, ACTIVE_STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=6';
-import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js?v=6';
+import { CONFIG, ACTIVE_STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=8';
+import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js?v=8';
 
 export function isOpenDay(key, config = CONFIG) {
   return config.hours.openDays.includes(weekdayOf(key));

@@ -90,7 +90,7 @@ export const CONFIG = Object.freeze({
     // Botão "Painel do barbeiro" sempre à vista no topo do site (modo demonstração).
     // Na versão final, false: o painel só abre pelo endereço /painel/ e pela senha.
     showPanelLink: true,
-    schemaVersion: 4, // mude quando o formato dos dados mudar (store.js migra o que der e descarta o resto)
+    schemaVersion: 5, // mude quando o formato dos dados mudar (store.js migra o que der e descarta o resto)
     virtualTime: '09:30', // "agora" simulado sobre o dia da demo
     horizonDays: 7, // dias abertos mostrados à frente (contando hoje)
     absentDays: 30, // mais que isso sem vir = cliente sumido

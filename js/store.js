@@ -16,11 +16,11 @@
 // A interface NUNCA lê localStorage diretamente: tudo passa por aqui.
 // Este módulo não toca em window na importação (roda no Node para os testes).
 
-import { CONFIG, STATUSES, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=6';
-import { minToTime, normalizePhone, sanitizeText, timeToMin, uid } from './utils.js?v=6';
-import { availableSlots, checkInterval, computeDemoToday, fitConflicts, fitNote, freeUntil, isOpenDay, openDaysFrom, pickBarber } from './availability.js?v=6';
-import { buildSeed } from './demoSeed.js?v=6';
-import { absentClients, computeFinance, computeKpis, deriveClients, appointmentHistory, financeByCombo, financeByDay, searchAppointments, upcomingReceivables } from './insights.js?v=6';
+import { CONFIG, STATUSES, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=8';
+import { minToTime, normalizePhone, sanitizeText, timeToMin, uid } from './utils.js?v=8';
+import { availableSlots, checkInterval, computeDemoToday, fitConflicts, fitNote, freeUntil, isOpenDay, openDaysFrom, pickBarber } from './availability.js?v=8';
+import { buildSeed } from './demoSeed.js?v=8';
+import { absentClients, computeFinance, computeKpis, deriveClients, appointmentHistory, financeByCombo, financeByDay, searchAppointments, upcomingReceivables } from './insights.js?v=8';
 
 export const STORAGE_KEY = 'barbeiroautonomo.demo';
 
@@ -80,7 +80,8 @@ export function isValidData(data, config = CONFIG) {
       a.duration > 0 &&
       Number.isFinite(a.price) &&
       Number.isFinite(a.priceFinal) &&
-      a.priceFinal >= 0,
+      a.priceFinal >= 0 &&
+      typeof a.seenByBarber === 'boolean',
   );
 }
 
@@ -138,6 +139,8 @@ export function migrateData(data, config = CONFIG) {
     const final = parsePrice(a.priceFinal);
     a.priceFinal = final === null ? a.price : final;
     if (LEGACY_SOURCES[a.source]) a.source = LEGACY_SOURCES[a.source];
+    // Dados de antes da bolinha de "novo": tudo conta como já visto (nenhuma bolinha surge na migração).
+    if (typeof a.seenByBarber !== 'boolean') a.seenByBarber = true;
     if (!SOURCES.includes(a.source)) a.source = 'site';
     if (JSON.stringify(a) !== JSON.stringify(raw)) changed = true;
     appointments.push(a);
@@ -374,11 +377,22 @@ export class LocalDataStore {
       source: source || 'site',
       ...(fromSite ? { termsAccepted: true, consentWhatsapp } : {}),
       isNew: (source || 'site') === 'site',
+      seenByBarber: !fromSite, // false = conta na bolinha vermelha da aba do dia até o barbeiro clicar nele
       createdAt: new Date().toISOString(),
     };
     this.state.appointments.push(appointment);
     this.commit('create');
     return { ok: true, appointment: { ...appointment }, ...(conflicts?.any ? { note: fitNote(conflicts) } : {}) };
+  }
+
+  // O barbeiro clicou no agendamento novo (ou chegou a ele pela busca ou pelo link ?ag=):
+  // só ESSE passa a "visto". Abrir o dia, trocar de aba ou recarregar não marca nada.
+  markAppointmentSeen(id) {
+    const a = this.state.appointments.find((x) => x.id === id);
+    if (!a || a.seenByBarber !== false) return false;
+    a.seenByBarber = true;
+    this.commit('seen');
+    return true;
   }
 
   updateAppointmentStatus(id, status) {
@@ -388,6 +402,7 @@ export class LocalDataStore {
     if (!(TRANSITIONS[a.status] || []).includes(status)) return { ok: false, reason: 'transicao' };
     a.status = status;
     a.isNew = false;
+    a.seenByBarber = true; // concluído, falta ou cancelado sai da contagem de novos
     a.updatedAt = new Date().toISOString();
     this.commit('status');
     return { ok: true, appointment: { ...a } };

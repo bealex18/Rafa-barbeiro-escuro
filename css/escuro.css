@@ -1603,3 +1603,87 @@ main section[id] {
 .sched__cell .closed-line + .sched__stack {
   height: auto;
 }
+
+/* ---------- Bolinha de "agendamento novo ainda não visto" (abas de dia e de barbeiro) ---------- */
+/* Contador de app: circular, vermelho, número branco em negrito, metade para fora do canto. */
+.nbadge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 2px solid var(--bg-0); /* cor do fundo do painel: destaca do quadradinho */
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* Dia selecionado (branco): sombra escura para a bolinha não se perder no fundo claro. */
+.day-btn[aria-pressed='true'] > .nbadge {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+@media (max-width: 767px) {
+  .nbadge {
+    min-width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+}
+/* O contêiner rola na horizontal: espaço em cima e à direita para a bolinha não ser cortada. */
+.day-row {
+  padding: 12px 14px 8px 2px;
+  scroll-padding-right: 14px;
+}
+.day-btn,
+.seg__btn {
+  position: relative;
+  overflow: visible;
+}
+/* Abas de barbeiro: o .seg corta o que passa da borda; a bolinha precisa sair do canto. */
+.seg {
+  overflow: visible;
+}
+.nbadge.is-pulse {
+  animation: nbadge-pulse 0.6s ease-out 1;
+}
+@keyframes nbadge-pulse {
+  0% {
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* Dentro do dia: pontinho vermelho no cartão do agendamento novo ainda não clicado. */
+.appt,
+.mcard {
+  position: relative;
+}
+.ndot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg-0);
+  border-radius: 50%;
+  background: #ef4444;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nbadge.is-pulse {
+    animation: none;
+  }
+}
