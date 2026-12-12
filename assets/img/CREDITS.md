@@ -4,9 +4,9 @@ Todas as fotos são de banco de imagem com licença livre para uso comercial, se
 
 | Arquivo | Onde aparece | Autor | Fonte | Licença |
 |---|---|---|---|---|
-| `corte-lateral.webp` (600×800) | Tipos de cabelo: liso | Brian Silva | https://www.pexels.com/pt-br/foto/39559325/ | [Licença Pexels](https://www.pexels.com/pt-br/license/) |
-| `corte-cacheado.webp` (600×800) | Tipos de cabelo: cacheado | Clark Enzzo | https://www.pexels.com/pt-br/foto/27467943/ | [Licença Pexels](https://www.pexels.com/pt-br/license/) |
-| `corte-crespo.webp` (600×800) | Tipos de cabelo: crespo (recorte do cliente, sem o rosto do barbeiro) | Wallace Castro | https://www.pexels.com/pt-br/foto/26491836/ | [Licença Pexels](https://www.pexels.com/pt-br/license/) |
+| `corte-liso-perfil.webp` (600×800) | Todo tipo de cabelo: liso | Leonardo Hidalgo | https://www.pexels.com/photo/7781852/ | [Licença Pexels](https://www.pexels.com/license/) |
+| `corte-cacheado-topo.webp` (600×800) | Todo tipo de cabelo: cacheado | Arshid Yousaf | https://www.pexels.com/photo/29196814/ | [Licença Pexels](https://www.pexels.com/license/) |
+| `corte-crespo-capa.webp` (600×800) | Todo tipo de cabelo: crespo | Gustavo Fring | https://www.pexels.com/photo/7447127/ | [Licença Pexels](https://www.pexels.com/license/) |
 | `barbeiro-solo.webp` (760×912, fundo transparente) | Recorte do barbeiro na seção "Seu barbeiro" | Imagem enviada pelo dono do projeto ("Barbeiro sorridente com tesoura e pente.png") | — | Uso autorizado pelo dono do projeto; confirme a origem antes de publicar |
 | `barbeiro-rafa.webp` (480×480) | Avatar do barbeiro no painel, recortado da mesma imagem | idem | — | idem |
 
@@ -15,6 +15,8 @@ Todas as fotos são de banco de imagem com licença livre para uso comercial, se
 A foto do barbeiro é de uma pessoa real de banco de imagem usada para representar um barbeiro fictício; aparece rotulada como "Foto ilustrativa". Troque pela foto do barbeiro real.
 
 ## Critério de escolha
+
+As fotos da galeria vêm de `gallery` em `js/config.js`. Estas três são exclusivas desta demo: a demo da barbearia (Cadeira Um) usa outras, e nenhuma se repete entre as duas.
 
 Barbearia simples de bairro: parede lisa ou azulejo, cadeira e capa comuns, cliente comum, corte visto de lado ou de costas. Ficaram de fora fotos com chapéu, tatuagem à mostra, lâmpada decorativa, tijolo aparente, madeira escura ou cara de barbearia "de estúdio".
 

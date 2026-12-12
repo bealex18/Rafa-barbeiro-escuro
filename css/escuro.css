@@ -11,7 +11,15 @@
   --text-dim: #9a9a9a;
   --accent: #ffd400;
   --danger: #e5322d;
-  --paper: #f2f2f2; /* claro: só na seção do barbeiro, nos cartões de cliente e em "Clientes sumidos" */
+  /* Cinza claro dos cartões "Marcado" e dos botões claros do painel (no lugar do branco).
+     Texto #111 sobre #D4D7DC: contraste 13:1. */
+  --paper: #d4d7dc;
+  --paper-ink: #111111;
+  /* Sistema de cores de status (site, painel e janela Valores) */
+  --st-done: #34d399; /* atendido: dinheiro já com o barbeiro */
+  --st-sched: #9ca3af; /* agendado: a receber */
+  --st-lost: #ef4444; /* cancelou ou faltou */
+  --st-new: #ffd400; /* novo pelo site */
   --border-soft: 1px solid var(--line);
   --red: var(--danger);
 }
@@ -35,16 +43,22 @@ body {
   color: var(--text);
   border-bottom: 1px solid var(--line);
 }
-.demo-switch {
-  border-color: #444;
-}
-.demo-switch a {
-  background: var(--bg-0);
+.demo-banner__btn {
   color: var(--text);
+  border-color: #555;
 }
-.demo-switch a[aria-current='page'] {
-  background: var(--text);
-  color: #111;
+.demo-banner__btn:hover {
+  border-color: var(--text);
+}
+/* "Painel do barbeiro": o botão mais claro da barra */
+.demo-banner__panel {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--paper-ink);
+}
+.demo-banner__panel:hover {
+  background: #e6e8eb;
+  border-color: #e6e8eb;
 }
 
 /* ---------- Botões ---------- */
@@ -62,12 +76,12 @@ body {
   background: #ffe033;
 }
 .btn--dark {
-  background: var(--text);
-  color: #111;
-  border-color: var(--text);
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-color: var(--paper);
 }
 .btn--dark:hover {
-  background: #e5e5e5;
+  background: #e3e5e8;
 }
 .btn--danger {
   border-color: var(--danger);
@@ -220,7 +234,7 @@ body {
   font-weight: 700;
 }
 
-/* Cadeira + logo. A cadeira entra como fundo, fundida no preto pelos degradês. */
+/* Cadeira + logo. A cadeira entra como fundo, fundida no preto pelos gradientes. */
 .hero__logo {
   position: relative;
   margin: 0;
@@ -427,18 +441,27 @@ section[aria-labelledby='gallery-title'] {
   }
 }
 
-/* ---------- 4. Seu barbeiro: continua claro (único bloco claro) ---------- */
+/* ---------- 4. Seu barbeiro: fundo preto como o resto do site ---------- */
 .pro {
-  background: var(--paper);
-  color: #111;
+  background: var(--bg-0);
+  color: var(--text);
 }
 .pro .tag--sim {
   background: transparent;
-  border-color: var(--gray-300);
-  color: var(--gray-500);
+  border-color: #444;
+  color: #888;
 }
 .pro .pro__eyebrow {
-  color: var(--gray-500);
+  color: var(--text-dim);
+}
+.pro .pro__bg-name {
+  color: #1d1d1d; /* marca d'água bem sutil */
+}
+.pro .pro__info {
+  border-top-color: var(--line);
+}
+.pro .pro__photo {
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6));
 }
 
 /* ---------- 5. Quem corta comigo ---------- */
@@ -583,17 +606,11 @@ body.painel {
   border: 1px solid var(--line);
   color: var(--text);
 }
-.card--sim {
-  border-style: dashed;
-  border-color: #444;
-}
 .card__lead,
 .card__note,
 .kpi__label,
 .agenda__day,
-.switch__text small,
-.config__reset small,
-.sim__status {
+.config__reset small {
   color: var(--text-dim);
 }
 .kpi__value {
@@ -633,14 +650,21 @@ body.painel {
 .legend__sw--marcado {
   background: var(--paper);
   border: 1px solid var(--paper);
+  border-left: 4px solid var(--st-sched);
 }
 .legend__sw--novo {
   background: var(--paper);
-  border: 2px solid var(--danger);
+  border: 2px solid var(--st-new);
 }
 .legend__sw--atendido {
-  background: #2a2a2a;
-  border-color: #3a3a3a;
+  background: #1f2a25;
+  border: 1px solid #2f3a35;
+  border-left: 4px solid var(--st-done);
+}
+.legend__sw--perdido {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--st-lost);
 }
 .legend__sw--livre {
   background: var(--bg-1);
@@ -700,57 +724,63 @@ tr.is-now > td {
   color: #cfcfcf;
 }
 
-/* Cliente marcado: o elemento mais claro da tela */
+/* Cliente marcado (a receber): cinza claro suave, o elemento mais claro da tela */
 .appt {
   background: var(--paper);
-  color: #111;
+  color: var(--paper-ink);
   border: 1px solid var(--paper);
-  border-left: 4px solid #111;
+  border-left: 4px solid #6b7280;
 }
 .appt:hover {
-  border-color: #fff;
-  border-left-color: #111;
+  border-color: #e3e5e8;
+  border-left-color: #6b7280;
 }
 .appt__name {
   font-weight: 800;
-  color: #111;
+  color: var(--paper-ink);
 }
 .appt__meta {
-  color: #333;
+  color: #2b2f36;
 }
 .appt .tag {
-  border-color: #999;
-  color: #333;
+  border-color: #8b9099;
+  color: #2b2f36;
 }
-.appt .tag--red {
-  border-color: var(--danger);
-  color: #fff;
+/* Novo pelo site: amarelo (o vermelho fica só para cancelado e falta) */
+.tag--new,
+.appt .tag--new {
+  background: var(--st-new);
+  border-color: var(--st-new);
+  color: #111;
+  font-weight: 800;
 }
 .appt--new {
-  border: 2px solid var(--danger);
-  border-left: 6px solid var(--danger);
+  border: 2px solid var(--st-new);
+  border-left: 6px solid var(--st-new);
 }
+/* Atendido (já recebido): escuro com faixa verde */
 .appt--atendido {
-  background: #2a2a2a;
-  border-color: #3a3a3a;
-  border-left-color: #555;
-  color: #bbb;
+  background: #1f2a25;
+  border-color: #2f3a35;
+  border-left-color: var(--st-done);
+  color: #cfd8d3;
 }
 .appt--atendido .appt__name,
 .appt--atendido .appt__meta {
-  color: #bbb;
+  color: #cfd8d3;
 }
 .status--atendido,
 .appt--atendido .tag {
   background: transparent;
-  color: #ddd;
-  border-color: #666;
+  color: var(--st-done);
+  border-color: var(--st-done);
 }
 .status--marcado {
-  color: #ddd; /* na ficha (fundo escuro) */
+  color: #d1d5db; /* na ficha e na busca (fundo escuro) */
+  border-color: var(--st-sched);
 }
 .appt .status--marcado {
-  color: #111; /* no cartão claro do cliente */
+  color: var(--paper-ink);
 }
 
 /* Faltou / cancelado: apagados, riscados, etiqueta vermelha */
@@ -761,9 +791,12 @@ tr.is-now > td {
 }
 .status--faltou,
 .status--cancelado {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--st-lost);
+  border-color: var(--st-lost);
   color: #fff;
+}
+.closed-line {
+  border-left: 4px solid var(--st-lost);
 }
 
 /* Detalhe e diálogos */
@@ -812,36 +845,8 @@ tr.is-now > td {
   color: #ff6b66;
 }
 
-/* Clientes sumidos: igual a hoje (cartão claro, botões pretos), encaixado no fundo escuro */
-.card--light {
-  background: #fff;
-  color: #111;
-  border-color: var(--line);
-}
-.card--light .card__lead,
-.card--light .person__meta {
-  color: var(--gray-700);
-}
-.card--light .card__note {
-  color: var(--gray-500);
-}
-.card--light .person {
-  border-bottom-color: #dcdcdc;
-}
-.card--light .people__empty {
-  border-color: var(--gray-300);
-  color: var(--gray-700);
-}
-.card--light .btn--dark {
-  background: #111;
-  border-color: #111;
-  color: #fff;
-}
-.card--light .btn--dark:hover {
-  background: #2a2a2a;
-}
 
-/* Aniversariantes e configurações no estilo escuro */
+/* Clientes sumidos e configurações no estilo escuro */
 .person {
   border-bottom-color: var(--line);
 }
@@ -852,15 +857,6 @@ tr.is-now > td {
   border-color: #444;
   color: var(--text-dim);
 }
-.switch__track {
-  background: #444;
-}
-.switch input:checked + .switch__track {
-  background: var(--text);
-}
-.switch input:checked + .switch__track::after {
-  background: #111;
-}
 .config__reset {
   border-top-color: var(--line);
 }
@@ -870,8 +866,7 @@ tr.is-now > td {
 }
 
 /* Modal de agendamento (claro) e seção do barbeiro (clara): botões e etiquetas como no tema original */
-.booking .btn,
-.pro .btn:not(.btn--primary) {
+.booking .btn {
   background: #fff;
   color: #111;
   border-color: #111;
@@ -899,4 +894,462 @@ tr.is-now > td {
 .booking .tag--red {
   background: var(--danger);
   color: #fff;
+}
+
+/* ---------- Painel: busca ---------- */
+.search__item {
+  background: var(--bg-1);
+  border-color: var(--line);
+  color: var(--text);
+}
+.search__meta {
+  color: var(--text-dim);
+}
+.search__item:hover {
+  border-color: #555;
+}
+.search__empty {
+  border-color: #444;
+  color: var(--text-dim);
+}
+.search__input::-webkit-search-cancel-button {
+  filter: invert(1);
+}
+.search__input {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: #444;
+}
+.search__input::placeholder {
+  color: #8a8a8a;
+}
+
+/* Clientes sumidos no tema escuro (cartão #1a1a1a como os outros) */
+.absent .btn--dark {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-color: var(--paper);
+}
+.absent .btn--dark:hover {
+  background: #e3e5e8;
+}
+.card,
+.kpi {
+  background: #1a1a1a;
+}
+.load-error {
+  border-color: var(--danger);
+  color: var(--text);
+}
+
+/* Site: o cabeçalho fixo não cobre o conteúdo; o poste é um divisor fino entre o topo e o resto */
+.topbar {
+  border-bottom: 1px solid var(--line);
+}
+.pole--divider {
+  height: 4px;
+}
+main section[id] {
+  scroll-margin-top: calc(var(--banner-h, 0px) + 72px);
+}
+
+/* ---------- Seu barbeiro: reage ao mouse (js/motion.js) e ao toque ----------
+   --px/--py vão de -1 a 1 conforme o mouse na seção. Foto anda poucos pixels e cresce de leve;
+   o nome grande do fundo anda ao contrário. */
+.pro {
+  --px: 0;
+  --py: 0;
+}
+.pro .pro__photo {
+  transform: translate3d(calc(var(--px) * 10px), calc(var(--py) * 6px), 0) scale(1);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.35s ease;
+  will-change: transform;
+}
+.pro.is-hover .pro__photo {
+  transform: translate3d(calc(var(--px) * 10px), calc(var(--py) * 6px), 0) scale(1.035);
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.7));
+}
+.pro .pro__bg-name {
+  transform: translate3d(calc(var(--px) * -26px), calc(var(--py) * -10px), 0);
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.4s ease;
+}
+.pro.is-hover .pro__bg-name {
+  color: #242424;
+}
+.pro .pro__photo.is-jump {
+  animation: pro-jump 0.38s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes pro-jump {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-14px) scale(1.03);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro .pro__photo,
+  .pro .pro__bg-name,
+  .pro.is-hover .pro__photo {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------- Página /termos/ ---------- */
+.terms {
+  padding: calc(var(--banner-h, 48px) + 32px) 0 48px;
+}
+.terms__wrap {
+  max-width: 760px;
+  display: grid;
+  gap: 20px;
+}
+.terms__shop {
+  color: var(--accent);
+  font-size: 20px;
+  text-transform: uppercase;
+}
+.terms__title {
+  font-size: clamp(40px, 10vw, 64px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.terms__sample {
+  padding: 14px 16px;
+  border: 1px dashed var(--accent);
+  border-radius: 12px;
+  background: rgba(255, 212, 0, 0.08);
+}
+.terms__updated,
+.terms__dev {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.terms section {
+  display: grid;
+  gap: 8px;
+}
+.terms h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+.terms p,
+.terms li {
+  color: #d8d8d8;
+  line-height: 1.6;
+}
+.terms ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+  list-style: disc;
+}
+.footer--terms {
+  padding: 0;
+}
+
+/* ---------- Agendamento: WhatsApp obrigatório, termos e aviso ao barbeiro ---------- */
+.req {
+  color: var(--accent);
+  font-weight: 800;
+}
+.field-error:empty {
+  display: none;
+}
+.input[aria-invalid='true'] {
+  border-color: #ff6b66;
+}
+.booking__next:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.consent {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.check {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  align-items: start;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-1);
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.check input[aria-invalid='true'] {
+  outline: 2px solid #ff6b66;
+  outline-offset: 2px;
+}
+.check a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.notify {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+.notify__btn {
+  min-height: 52px;
+  gap: 8px;
+}
+.notify__sim .tag {
+  margin-right: 4px;
+}
+
+/* ---------- Painel: agenda em lista no celular ---------- */
+.mlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mlist__who {
+  padding: 4px 0 8px;
+}
+.mcard {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-areas:
+    'time main'
+    'time tags';
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.mcard__time {
+  grid-area: time;
+  display: grid;
+  align-content: start;
+  font-variant-numeric: tabular-nums;
+}
+.mcard__time strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+.mcard__time small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.mcard__main {
+  grid-area: main;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mcard__main .appt__name,
+.mcard__main .is-struck {
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcard__tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mcard--closed {
+  min-height: 52px;
+  color: #9a9a9a;
+}
+.mlist__break,
+.mlist__now,
+.mlist__empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.mlist__break {
+  background: #141414;
+  border-radius: 10px;
+  color: #8a8a8a;
+}
+.mlist__now {
+  color: #ff6b66;
+  font-weight: 800;
+  border-top: 2px solid var(--danger);
+  border-radius: 0;
+  padding-top: 6px;
+}
+.mlist__now small {
+  font-weight: 600;
+}
+.mlist__empty {
+  color: var(--text-dim);
+}
+.mlist__free {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed #333;
+  border-radius: 10px;
+}
+.mlist__free-label {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.mlist__free-label strong {
+  color: #cfcfcf;
+}
+.mlist__fits {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.fit-chip {
+  flex: none;
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 12px;
+  border: 1px dashed #555;
+  border-radius: 8px;
+  background: var(--bg-1);
+  color: #cfcfcf;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fit-chip:hover,
+.fit-chip:focus-visible {
+  border-color: #999;
+  color: #fff;
+}
+
+/* ---------- Painel: avatar e nome do barbeiro reagem ao mouse e ao toque ---------- */
+.sched__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+.sched__who .sched__avatar {
+  transition: box-shadow 0.25s ease;
+}
+.sched__who:hover,
+.sched__who.is-tap {
+  transform: translateY(-2px);
+  background: #1f1f1f;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.sched__who:hover .sched__avatar,
+.sched__who.is-tap .sched__avatar {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(255, 212, 0, 0.45);
+}
+.sched__who.is-tap {
+  animation: who-tap 0.35s ease;
+}
+@keyframes who-tap {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Busca: o cartão encontrado pisca em vermelho forte ---------- */
+.is-found {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #ff2d2d !important;
+  outline-offset: 2px;
+  animation: found-pulse 0.66s ease-in-out 3;
+}
+@keyframes found-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 45, 45, 0), inset 0 0 0 999px rgba(255, 45, 45, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 45, 45, 0.45), inset 0 0 0 999px rgba(255, 45, 45, 0.38);
+  }
+}
+.is-found-static {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #ff2d2d !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(255, 45, 45, 0.35);
+}
+
+/* Aviso de novo agendamento no painel (simulação) */
+.toast--new {
+  background: var(--st-new);
+  color: #111;
+  border-color: var(--st-new);
+  font-weight: 700;
+}
+
+/* Rodapé do painel com termos e selo */
+.pfoot {
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sched__who,
+  .sched__who .sched__avatar {
+    transition: none;
+  }
+  .sched__who:hover,
+  .sched__who.is-tap {
+    transform: none;
+    animation: none;
+  }
+}
+
+/* O modal de agendamento é claro: termos, consentimento e erros com cores para fundo claro */
+.booking .check {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+  color: #111;
+}
+.booking .check a {
+  color: #111;
+  font-weight: 700;
+}
+.booking .check input {
+  accent-color: #111;
+}
+.booking .field-error {
+  color: #b42318;
+}
+.booking .input[aria-invalid='true'],
+.booking .check input[aria-invalid='true'] {
+  border-color: #b42318;
+  outline-color: #b42318;
+}
+.booking .req {
+  color: #b42318;
 }

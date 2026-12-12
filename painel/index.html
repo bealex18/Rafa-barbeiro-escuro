@@ -13,11 +13,41 @@
     <meta name="apple-mobile-web-app-title" content="Minha agenda" />
     <link rel="preload" href="../assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="../assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="../css/tokens.css" />
-    <link rel="stylesheet" href="../css/base.css" />
-    <link rel="stylesheet" href="../css/painel.css" />
-    <link rel="stylesheet" href="../css/escuro.css" />
-    <script type="module" src="../js/painel.js"></script>
+    <link rel="stylesheet" href="../css/tokens.css?v=4" />
+    <link rel="stylesheet" href="../css/base.css?v=4" />
+    <link rel="stylesheet" href="../css/painel.css?v=4" />
+    <link rel="stylesheet" href="../css/escuro.css?v=4" />
+    <link rel="stylesheet" href="../css/gba.css?v=4" />
+    <script type="module" src="../js/painel.js?v=4"></script>
+    <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
+    <script>
+      (function () {
+        var KEY = 'barbeiroautonomo.demo';
+        function show() {
+          if (document.documentElement.dataset.ready || document.getElementById('boot-error') || !document.body) return;
+          var box = document.createElement('div');
+          box.id = 'boot-error';
+          box.className = 'boot-error';
+          box.setAttribute('role', 'alert');
+          var p = document.createElement('p');
+          p.textContent = 'Não foi possível carregar a demonstração.';
+          var again = document.createElement('button');
+          again.type = 'button';
+          again.className = 'btn btn--sm';
+          again.textContent = 'Recarregar';
+          again.onclick = function () { location.reload(); };
+          var reset = document.createElement('button');
+          reset.type = 'button';
+          reset.className = 'btn btn--sm';
+          reset.textContent = 'Reiniciar demo';
+          reset.onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+          box.append(p, again, reset);
+          document.body.prepend(box);
+        }
+        window.addEventListener('error', function () { if (!document.documentElement.dataset.ready) setTimeout(show, 0); });
+        window.addEventListener('load', function () { setTimeout(show, 4000); });
+      })();
+    </script>
   </head>
   <body class="painel">
     <!-- Login da demonstração -->
@@ -35,7 +65,7 @@
           <span>Manter conectado neste celular</span>
         </label>
         <button class="btn btn--primary btn--big btn--block" type="button" id="quick-enter">Entrar na demo (1 clique)</button>
-        <p class="gate__note">O site do cliente não tem link para cá. Salve este endereço nos favoritos ou use "Adicionar à tela inicial" no navegador do celular: o painel vira um ícone "Minha agenda".</p>
+        <p class="gate__note">Na demonstração, o botão "Painel do barbeiro" fica no topo do site. Na versão final ele some: salve este endereço nos favoritos ou use "Adicionar à tela inicial" no celular e o painel vira um ícone "Minha agenda".</p>
         <p class="gate__note">Login de demonstração. Em produção, o acesso seria só seu, com senha.</p>
       </div>
     </section>
@@ -50,7 +80,7 @@
           </div>
           <div class="ptop__actions">
             <span class="ptop__clock" id="sim-clock"></span>
-            <a class="btn btn--sm ptop__btn" href="#config" aria-label="Configurações"><span class="ptop__btn-label">Configurações</span></a>
+            <button class="btn btn--sm ptop__btn ptop__values" type="button" id="values-open" aria-haspopup="dialog"><span class="ptop__btn-label">Valores</span></button>
             <button class="btn btn--sm ptop__btn" type="button" id="logout">Sair</button>
           </div>
         </div>
@@ -59,6 +89,9 @@
       <p class="closed-note" id="closed-note" hidden></p>
 
       <main class="pgrid" id="conteudo">
+        <!-- No celular, "Valores" aparece também aqui, em destaque -->
+        <button class="btn btn--primary btn--block values-cta" type="button" id="values-open-m" aria-haspopup="dialog">Ver valores do mês</button>
+
         <section class="kpis" aria-labelledby="kpi-title">
           <h2 id="kpi-title" class="panel-title">Resumo de hoje</h2>
           <ul class="kpi-list" id="kpis"></ul>
@@ -66,16 +99,17 @@
 
         <section class="agenda card" aria-labelledby="agenda-title">
           <div class="agenda__head">
-            <h2 id="agenda-title" class="panel-title">Agenda</h2>
+            <h2 id="agenda-title" class="panel-title" tabindex="-1">Agenda</h2>
             <span class="agenda__day" id="agenda-day"></span>
           </div>
           <div class="day-row" id="day-tabs" role="group" aria-label="Dia"></div>
           <div class="agenda__filters">
             <div class="seg" id="barber-tabs" role="group" aria-label="Mostrar barbeiro"></div>
-            <ul class="legend" aria-label="Legenda">
-              <li><span class="legend__sw legend__sw--marcado"></span>Marcado</li>
-              <li><span class="legend__sw legend__sw--novo"></span>Novo (pelo site)</li>
-              <li><span class="legend__sw legend__sw--atendido"></span>Atendido</li>
+            <ul class="legend" aria-label="Legenda das cores">
+              <li><span class="legend__sw legend__sw--atendido"></span>Atendido, já recebido</li>
+              <li><span class="legend__sw legend__sw--marcado"></span>Agendado, a receber</li>
+              <li><span class="legend__sw legend__sw--perdido"></span>Cancelou ou faltou</li>
+              <li><span class="legend__sw legend__sw--novo"></span>Novo pelo site</li>
               <li><span class="legend__sw legend__sw--livre"></span>Livre</li>
             </ul>
           </div>
@@ -84,51 +118,49 @@
               <caption class="visually-hidden" id="sched-caption">Agenda do dia por barbeiro</caption>
             </table>
           </div>
+          <!-- Celular: lista compacta de cartões no lugar da tabela -->
+          <ol class="mlist" id="sched-list" aria-label="Agenda do dia" hidden></ol>
           <p class="card__note">Toque num atendimento para concluir, marcar falta ou cancelar. Horários antes das 09:30 (horário simulado) não aceitam encaixe.</p>
         </section>
 
+        <!-- Coluna da direita no computador; no celular, cada cartão entra na ordem da página -->
         <aside class="side">
-          <section class="card card--light" aria-labelledby="absent-title">
+          <section class="search card" aria-labelledby="search-title">
+            <form class="search__form" id="search-form" role="search">
+              <label id="search-title" class="search__label" for="search-input">Buscar cliente</label>
+              <div class="search__row">
+                <input class="input search__input" id="search-input" type="search" autocomplete="off" placeholder="Digite o nome" />
+                <button class="btn btn--ghost search__clear" type="button" id="search-clear" hidden>Limpar</button>
+              </div>
+            </form>
+            <ul class="search__results" id="search-results" aria-live="polite" hidden></ul>
+          </section>
+
+          <section class="card absent" aria-labelledby="absent-title">
             <h2 id="absent-title" class="panel-title">Clientes sumidos</h2>
             <p class="card__lead">Mais de 30 dias sem vir e sem horário marcado.</p>
             <ul class="people" id="absent-list"></ul>
             <p class="card__note">O botão abre o WhatsApp com a mensagem pronta. Você escolhe o contato e envia. Nada é enviado automaticamente.</p>
           </section>
-
-          <section class="card card--sim" aria-labelledby="sim-title">
-            <span class="tag tag--sim">Simulação</span>
-            <h2 id="sim-title" class="panel-title panel-title--sm">Simulação didática: simular passagem de tempo</h2>
-            <p class="card__lead">Adianta só o relógio da contagem de dias sem vir, para mostrar um cliente entrando em "Clientes sumidos". A agenda não muda.</p>
-            <div class="sim__row">
-              <button class="btn btn--dark" type="button" id="sim-advance">Avançar até o próximo cliente sumir</button>
-              <button class="btn btn--ghost" type="button" id="sim-clear">Voltar ao normal</button>
-            </div>
-            <p class="sim__status" id="sim-status" aria-live="polite"></p>
-          </section>
-
-          <section class="card" aria-labelledby="bday-title">
-            <h2 id="bday-title" class="panel-title">Aniversariantes</h2>
-            <ul class="people" id="bday-list"></ul>
-          </section>
-
-          <section class="card" id="config" aria-labelledby="config-title">
-            <h2 id="config-title" class="panel-title">Configurações</h2>
-            <label class="switch">
-              <input type="checkbox" id="loyalty-toggle" />
-              <span class="switch__track" aria-hidden="true"></span>
-              <span class="switch__text">
-                <strong>Cartão fidelidade</strong> <span class="tag">Opcional</span>
-                <small>Mostra na agenda quantos cortes o cliente já fez (meta: 10). Desligado por padrão.</small>
-              </span>
-            </label>
-            <div class="config__reset">
-              <button class="btn btn--danger" type="button" id="reset-demo">Reiniciar demo</button>
-              <small>Volta a agenda, os clientes e a simulação ao cenário inicial, neste aparelho.</small>
-            </div>
-          </section>
         </aside>
       </main>
+      <!-- Termos de serviço + selo "Desenvolvido por GBA Systems" (js/gba.js) -->
+      <footer class="pfoot"><div data-gba-footer></div></footer>
     </div>
+
+    <!-- Janela "Valores": resumo financeiro do mês (valores de exemplo) -->
+    <dialog class="values" id="values-dialog" role="dialog" aria-modal="true" aria-labelledby="values-title">
+      <div class="values__panel">
+        <header class="values__head">
+          <div class="values__heading">
+            <h2 id="values-title" class="values__title">Valores do mês</h2>
+            <span class="tag tag--sim">Valores de exemplo da demo</span>
+          </div>
+          <button class="values__close" type="button" id="values-close" aria-label="Fechar"></button>
+        </header>
+        <div class="values__body" id="values-body"></div>
+      </div>
+    </dialog>
 
     <!-- Detalhe do atendimento -->
     <dialog class="fit" id="appt-dialog" aria-labelledby="appt-title">
@@ -155,9 +187,9 @@
             <input class="input" id="fit-name" type="text" maxlength="40" autocomplete="off" required />
           </div>
           <div class="field">
-            <label for="fit-service">Serviço</label>
+            <label for="fit-service">Serviços</label>
             <select class="input" id="fit-service"></select>
-            <small>Só aparecem serviços que cabem inteiros nesse horário.</small>
+            <small>Só aparecem serviços (sozinhos ou juntos) que cabem inteiros nesse horário.</small>
           </div>
           <div class="field">
             <label for="fit-phone">WhatsApp (opcional)</label>

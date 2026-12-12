@@ -1,10 +1,10 @@
 // Peças de interface compartilhadas (DOM): criação de elementos, ícones,
 // barra de demonstração, toasts e sincronização entre páginas.
 
-import { CONFIG } from './config.js';
-import { salesWhatsappUrl } from './utils.js';
-import { withBranding } from './branding.js';
-import { STORAGE_KEY } from './store.js';
+import { CONFIG } from './config.js?v=4';
+import { salesWhatsappUrl } from './utils.js?v=4';
+import { withBranding } from './branding.js?v=4';
+import { STORAGE_KEY } from './store.js?v=4';
 
 // h('div', { class: 'x', onclick: fn }, 'texto', filho) — texto sempre como textContent.
 export function h(tag, attrs = {}, ...children) {
@@ -39,7 +39,9 @@ const ICONS = {
   backspace: 'M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM12 9l6 6M18 9l-6 6',
   clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
-  cake: 'M4 21h16M5 21v-7h14v7M12 14V10M12 7a1.5 1.5 0 0 0 1.5-1.5C13.5 4.5 12 3 12 3s-1.5 1.5-1.5 2.5A1.5 1.5 0 0 0 12 7zM5 17c2 1 3-1 4.7 0s2.6 1 4.6 0 3 1 4.7 0',
+  chart: 'M4 20h16M7 20v-6M12 20V6M17 20v-10',
+  reset: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
+  panel: 'M4 5h16v14H4zM4 10h16M10 10v9',
 };
 
 export function icon(name, size = 20) {
@@ -65,27 +67,53 @@ export function icon(name, size = 20) {
 }
 
 // ---------- Barra de demonstração ----------
-export function mountDemoBanner({ current, branding, config = CONFIG, base = '/' }) {
+// Sempre à vista no topo (não recolhe ao rolar). Mostra:
+//   - "Painel do barbeiro" (ou "Site do cliente", dentro do painel) se demo.showPanelLink;
+//   - "Reiniciar demo" (com confirmação) quando a página passa onReset;
+//   - o contato comercial, se contact.salesWhatsapp estiver preenchido.
+export function mountDemoBanner({ current, branding, config = CONFIG, base = '/', onReset = null }) {
   const siteHref = withBranding(base, branding.custom);
   const painelHref = withBranding(`${base}painel/`, branding.custom);
   const salesUrl = salesWhatsappUrl(config.contact.salesWhatsapp, branding.name);
+  const showPanel = config.demo.showPanelLink !== false;
+
+  const reset = onReset
+    ? h(
+        'button',
+        {
+          class: 'demo-banner__btn demo-banner__reset',
+          type: 'button',
+          id: 'reset-demo',
+          'aria-label': 'Reiniciar demo',
+          onclick: () => {
+            if (!window.confirm('Reiniciar a demonstração? A agenda e os clientes voltam ao cenário inicial neste aparelho.')) return;
+            onReset();
+          },
+        },
+        icon('reset', 16),
+        h('span', { class: 'lg', text: 'Reiniciar demo' }),
+        h('span', { class: 'sm', text: 'Reiniciar' }),
+      )
+    : null;
+
+  let nav = null;
+  if (current === 'painel') {
+    nav = h('a', { class: 'demo-banner__btn demo-banner__panel', href: siteHref, 'aria-label': 'Ver o site do cliente' }, icon('back', 16), h('span', { class: 'lg', text: 'Site do cliente' }), h('span', { class: 'sm', text: 'Site' }));
+  } else if (showPanel) {
+    nav = h('a', { class: 'demo-banner__btn demo-banner__panel', href: painelHref, id: 'panel-link', 'aria-label': 'Painel do barbeiro' }, icon('panel', 16), h('span', { class: 'lg', text: 'Painel do barbeiro' }), h('span', { class: 'sm', text: 'Painel' }));
+  }
 
   const bar = h(
     'div',
     { class: 'demo-banner', role: 'region', 'aria-label': 'Aviso de demonstração' },
-    h('p', { class: 'demo-banner__label' }, h('strong', { text: 'Demonstração comercial' }), ' · Simulação local'),
-    // O site do cliente não mostra link para o painel: o barbeiro entra direto por /painel/.
-    current === 'painel'
-      ? h(
-          'nav',
-          { class: 'demo-switch', 'aria-label': 'Alternar área da demonstração' },
-          h('a', { href: siteHref, text: 'Ver site do cliente' }),
-          h('a', { href: painelHref, 'aria-current': 'page', text: 'Painel' }),
-        )
-      : null,
-    salesUrl
-      ? h('a', { class: 'demo-banner__cta', href: salesUrl, target: '_blank', rel: 'noopener noreferrer' }, icon('whatsapp', 16), 'Quero para o meu atendimento')
-      : null,
+    h('p', { class: 'demo-banner__label' }, h('strong', { text: 'Demonstração' }), h('span', { class: 'demo-banner__sub', text: ' · Simulação local' })),
+    h(
+      'div',
+      { class: 'demo-banner__actions' },
+      salesUrl ? h('a', { class: 'demo-banner__btn demo-banner__cta', href: salesUrl, target: '_blank', rel: 'noopener noreferrer' }, icon('whatsapp', 16), h('span', { text: 'Quero para o meu atendimento' })) : null,
+      reset,
+      nav,
+    ),
   );
   document.body.prepend(bar);
 
@@ -94,22 +122,12 @@ export function mountDemoBanner({ current, branding, config = CONFIG, base = '/'
   setH();
   if ('ResizeObserver' in window) new ResizeObserver(setH).observe(bar);
   else window.addEventListener('resize', setH);
-
-  // No celular, recolhe ao rolar para baixo e volta ao rolar para cima.
-  let lastY = window.scrollY;
-  const mq = window.matchMedia('(max-width: 767px)');
-  window.addEventListener(
-    'scroll',
-    () => {
-      const y = window.scrollY;
-      if (!mq.matches || y < 80) bar.classList.remove('is-collapsed');
-      else if (y > lastY + 6) bar.classList.add('is-collapsed');
-      else if (y < lastY - 6) bar.classList.remove('is-collapsed');
-      lastY = y;
-    },
-    { passive: true },
-  );
   return bar;
+}
+
+// Link da página de termos (com ?nome=/?bairro= quando houver).
+export function termsHref(base, branding) {
+  return withBranding(`${base}termos/`, branding.custom);
 }
 
 // ---------- Toasts ----------
@@ -119,7 +137,7 @@ export function toast(message, type = 'info', ms = 3200) {
     toastBox = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
     document.body.append(toastBox);
   }
-  const t = h('div', { class: `toast${type === 'error' ? ' toast--error' : ''}`, text: message });
+  const t = h('div', { class: `toast${type === 'error' ? ' toast--error' : type === 'new' ? ' toast--new' : ''}`, text: message });
   toastBox.append(t);
   setTimeout(() => t.remove(), ms);
 }
@@ -162,7 +180,39 @@ export function applyBranding(branding, config = CONFIG) {
 // Base do site ('/' no Netlify; funciona também se publicado numa subpasta).
 export function siteBase() {
   const p = window.location.pathname;
-  const i = p.indexOf('/painel/');
-  if (i >= 0) return p.slice(0, i + 1);
+  for (const sub of ['/painel/', '/termos/']) {
+    const i = p.indexOf(sub);
+    if (i >= 0) return p.slice(0, i + 1);
+  }
   return p.endsWith('/') ? p : p.slice(0, p.lastIndexOf('/') + 1);
+}
+
+// Render protegido: se uma seção falhar, ela mostra um aviso curto com "Reiniciar demo"
+// e o resto da página continua funcionando. Nunca fica em "Carregando…" para sempre.
+export function safeRender(target, fn, onReset) {
+  try {
+    fn();
+    return true;
+  } catch (err) {
+    console.error('[demo] seção não carregou:', err);
+    const box = typeof target === 'string' ? document.querySelector(target) : target;
+    if (box) {
+      const msg = h(
+        'div',
+        { class: 'load-error', role: 'alert' },
+        h('p', { text: 'Não foi possível carregar.' }),
+        onReset ? h('button', { class: 'btn btn--sm', type: 'button', onclick: onReset }, 'Reiniciar demo') : null,
+      );
+      if (box.tagName === 'UL' || box.tagName === 'OL') box.replaceChildren(h('li', {}, msg));
+      else if (box.tagName === 'TABLE') box.replaceChildren(h('tbody', {}, h('tr', {}, h('td', {}, msg))));
+      else box.replaceChildren(msg);
+    }
+    return false;
+  }
+}
+
+// Avisa o aviso de carregamento (no HTML) que o JavaScript subiu.
+export function markReady() {
+  document.documentElement.dataset.ready = '1';
+  document.getElementById('boot-error')?.remove();
 }

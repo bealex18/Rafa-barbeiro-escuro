@@ -60,9 +60,9 @@ export function relativeDayLabel(key, todayKey) {
 export function normalizePhone(input) {
   let d = String(input ?? '').replace(/\D/g, '');
   if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+  if (d[0] === '0' || d[1] === '0') return ''; // DDD vai de 11 a 99
   if (d.length === 10 && /[6-9]/.test(d[2])) d = d.slice(0, 2) + '9' + d.slice(2); // celular antigo sem o 9
-  if (d.length !== 11) return '';
-  if (d[0] === '0' || d[2] !== '9') return '';
+  if (d.length !== 11 || d[2] !== '9') return ''; // celular: DDD + 9 dígitos (ou 8, sem o 9 da frente)
   return d;
 }
 

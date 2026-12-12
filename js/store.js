@@ -4,21 +4,23 @@
 //   getAppointments(filter?)            -> Appointment[]
 //   createAppointment(input)            -> { ok, appointment?, reason?, message? }
 //   updateAppointmentStatus(id, status) -> { ok, appointment?, reason? }
-//   getAvailableSlots(query)            -> [{ time, barberId }]
+//   getAvailableSlots(query)            -> [{ time, barberId }]   (query.serviceIds: 1 a 3 serviços)
 //   getClients()                        -> ClienteDerivado[]
-//   simulateTimePassageForDemo(days?)   -> { ok, offsetDays, addedDays }
+//   getFinance()                        -> { doneMonth, earnedMonth, toReceive }
+//   getValues()                         -> números do mês, por dia, por pedido (combinação) e histórico
+//   searchAppointments(nome)            -> Appointment[]
 //   resetDemo()                         -> void
-//   getSettings()                       -> { loyaltyEnabled, keepPanelOpen }
+//   getSettings()                       -> { keepPanelOpen }
 //   updateSettings(patch)               -> settings
 //
 // A interface NUNCA lê localStorage diretamente: tudo passa por aqui.
 // Este módulo não toca em window na importação (roda no Node para os testes).
 
-import { CONFIG, STATUSES, getService } from './config.js';
-import { normalizePhone, sanitizeText, timeToMin, uid } from './utils.js';
-import { availableSlots, checkInterval, computeDemoToday, isOpenDay, openDaysFrom, pickBarber } from './availability.js';
-import { buildSeed } from './demoSeed.js';
-import { absentClients, birthdays, computeKpis, daysUntilNextAbsent, deriveClients } from './insights.js';
+import { CONFIG, STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=4';
+import { normalizePhone, sanitizeText, timeToMin, uid } from './utils.js?v=4';
+import { availableSlots, checkInterval, computeDemoToday, isOpenDay, openDaysFrom, pickBarber } from './availability.js?v=4';
+import { buildSeed } from './demoSeed.js?v=4';
+import { absentClients, computeFinance, computeKpis, deriveClients, appointmentHistory, financeByCombo, financeByDay, searchAppointments, upcomingReceivables } from './insights.js?v=4';
 
 export const STORAGE_KEY = 'barbeiroautonomo.demo';
 
@@ -51,6 +53,33 @@ function browserLocalStorage() {
   } catch {
     return null; // acesso bloqueado lança exceção em alguns navegadores
   }
+}
+
+// Confere o formato de cada registro salvo. Qualquer coisa fora do formato atual
+// (versão antiga, edição manual, gravação pela metade) faz a demo voltar ao cenário inicial.
+export function isValidData(data, config = CONFIG) {
+  if (!data || !Array.isArray(data.clients) || !Array.isArray(data.appointments)) return false;
+  if (!data.settings || typeof data.settings !== 'object') return false;
+  const clientIds = new Set();
+  for (const c of data.clients) {
+    if (!c || typeof c.id !== 'string' || typeof c.name !== 'string') return false;
+    clientIds.add(c.id);
+  }
+  return data.appointments.every(
+    (a) =>
+      a &&
+      typeof a.id === 'string' &&
+      clientIds.has(a.clientId) &&
+      typeof a.clientName === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(a.dateKey) &&
+      Number.isFinite(timeToMin(a.time)) &&
+      STATUSES.includes(a.status) &&
+      Array.isArray(a.services) &&
+      normalizeServiceIds(a.services, config) !== null &&
+      Number.isFinite(a.duration) &&
+      a.duration > 0 &&
+      Number.isFinite(a.price),
+  );
 }
 
 const TRANSITIONS = { marcado: ['atendido', 'faltou', 'cancelado'] };
@@ -94,8 +123,7 @@ export class LocalDataStore {
     return {
       schemaVersion: this.config.demo.schemaVersion,
       seedDay: todayKey,
-      offsetDays: 0,
-      settings: { loyaltyEnabled: this.config.loyaltyEnabled, keepPanelOpen: false },
+      settings: { keepPanelOpen: false },
       clients,
       appointments,
     };
@@ -113,8 +141,7 @@ export class LocalDataStore {
       parsed &&
       parsed.schemaVersion === this.config.demo.schemaVersion &&
       parsed.seedDay === this.todayKey && // cenário é relativo ao dia: dia novo, cenário novo
-      Array.isArray(parsed.clients) &&
-      Array.isArray(parsed.appointments);
+      isValidData(parsed, this.config);
     if (valid) {
       this.state = parsed;
     } else {
@@ -170,8 +197,8 @@ export class LocalDataStore {
     return a ? { ...a } : null;
   }
 
-  getAvailableSlots({ dateKey, serviceId, barberId = 'any' }) {
-    return availableSlots({ dateKey, serviceId, barberId, appointments: this.state.appointments, config: this.config, now: this.nowRef() });
+  getAvailableSlots({ dateKey, serviceIds, serviceId, barberId = 'any' }) {
+    return availableSlots({ dateKey, serviceIds, serviceId, barberId, appointments: this.state.appointments, config: this.config, now: this.nowRef() });
   }
 
   findClientByPhone(phone) {
@@ -180,18 +207,23 @@ export class LocalDataStore {
     return this.getClients().find((c) => c.phone === p) || null;
   }
 
-  // input: { serviceId, barberId ('any' ou id), dateKey, time, clientName, phone, source }
+  // input: { serviceIds (1 a 3, sem repetir), barberId ('any' ou id), dateKey, time, clientName, phone, source,
+  //          acceptTerms, consentWhatsapp }
+  // Com source 'site' (cliente no site): WhatsApp e aceite dos Termos de Serviço são obrigatórios.
   createAppointment(input) {
-    const service = getService(input.serviceId, this.config);
-    if (!service) return { ok: false, reason: 'servico', message: 'Escolha um serviço.' };
+    const ids = normalizeServiceIds(input.serviceIds ?? input.serviceId, this.config);
+    if (!ids) return { ok: false, reason: 'servico', message: `Escolha de 1 a ${this.config.maxServicesPerBooking} serviços, sem repetir.` };
+    const sum = servicesSummary(ids, this.config);
     const name = sanitizeText(input.clientName ?? '', 40);
     if (name.length < 2) return { ok: false, reason: 'nome', message: 'Informe o nome.' };
     const phone = normalizePhone(input.phone);
-    if (input.requirePhone && !phone) return { ok: false, reason: 'telefone', message: 'Informe um WhatsApp válido com DDD.' };
+    const fromSite = input.source === 'site'; // agendamento feito pelo cliente no site
+    if (fromSite && input.acceptTerms !== true) return { ok: false, reason: 'termos', message: 'Aceite os Termos de Serviço para marcar.' };
+    if ((input.requirePhone || fromSite) && !phone) return { ok: false, reason: 'telefone', message: 'Informe um WhatsApp válido com DDD.' };
     if (!isOpenDay(input.dateKey, this.config)) return { ok: false, reason: 'fechado', message: 'Não tem atendimento nesse dia.' };
 
     // Revalida tudo no momento de salvar (a agenda pode ter mudado em outra aba).
-    const params = { dateKey: input.dateKey, time: input.time, duration: service.duration, appointments: this.state.appointments, config: this.config, now: this.nowRef() };
+    const params = { dateKey: input.dateKey, time: input.time, duration: sum.duration, appointments: this.state.appointments, config: this.config, now: this.nowRef() };
     let barberId = input.barberId;
     if (!barberId || barberId === 'any') {
       barberId = pickBarber(params);
@@ -206,25 +238,30 @@ export class LocalDataStore {
 
     // Cliente: reconhece pelo telefone ou cria um novo.
     let client = phone ? this.state.clients.find((c) => c.phone === phone) : null;
+    const consentWhatsapp = input.consentWhatsapp === true;
     if (client) {
       client.name = name;
     } else {
-      client = { id: uid('c'), name, phone: phone || '', birthday: null, createdAt: new Date().toISOString() };
+      client = { id: uid('c'), name, phone: phone || '', createdAt: new Date().toISOString() };
       this.state.clients.push(client);
     }
+    // Última escolha do cliente sobre receber avisos pelo WhatsApp (opcional, desmarcada por padrão).
+    if (fromSite) client.consentWhatsapp = consentWhatsapp;
 
     const appointment = {
       id: uid('ag'),
       clientId: client.id,
       clientName: name,
       phone: phone || '',
-      serviceId: service.id,
+      services: sum.ids,
       barberId,
       dateKey: input.dateKey,
       time: input.time,
-      duration: service.duration,
+      duration: sum.duration,
+      price: sum.price, // valor interno de exemplo (só o painel mostra)
       status: 'marcado',
       source: input.source || 'site',
+      ...(fromSite ? { termsAccepted: true, consentWhatsapp } : {}),
       isNew: (input.source || 'site') === 'site',
       createdAt: new Date().toISOString(),
     };
@@ -246,38 +283,36 @@ export class LocalDataStore {
   }
 
   getClients() {
-    return deriveClients(this.state.clients, this.state.appointments, { todayKey: this.todayKey, offsetDays: this.state.offsetDays, config: this.config });
+    return deriveClients(this.state.clients, this.state.appointments, { todayKey: this.todayKey, config: this.config });
   }
 
   getAbsentClients() {
     return absentClients(this.getClients());
   }
 
-  getBirthdays(days = 7) {
-    return birthdays(this.state.clients, this.todayKey, days);
-  }
-
   getKpis() {
     return computeKpis(this.state.appointments, this.getClients(), this.todayKey);
   }
 
-  getSimulatedOffset() {
-    return this.state.offsetDays;
+  getFinance() {
+    return computeFinance(this.state.appointments, this.todayKey, this.config);
   }
 
-  // Simulação didática: adianta só o relógio da contagem de "dias sem vir".
-  // Sem argumento: avança o mínimo para o próximo cliente virar "sumido".
-  simulateTimePassageForDemo(days) {
-    let add = Number(days);
-    if (!(add > 0)) add = daysUntilNextAbsent(this.getClients(), this.config) ?? this.config.demo.absentDays + 1;
-    this.state.offsetDays += Math.round(add);
-    this.commit('simulate');
-    return { ok: true, offsetDays: this.state.offsetDays, addedDays: Math.round(add) };
+  // Tudo o que a janela "Valores" mostra, calculado dos dados atuais.
+  getValues() {
+    const all = this.state.appointments;
+    return {
+      todayKey: this.todayKey,
+      ...computeFinance(all, this.todayKey, this.config),
+      byDay: financeByDay(all, this.todayKey, this.config),
+      byCombo: financeByCombo(all, this.todayKey, this.config),
+      history: appointmentHistory(all, this.config),
+      upcoming: upcomingReceivables(all, this.todayKey, 8, this.config),
+    };
   }
 
-  clearTimeSimulation() {
-    this.state.offsetDays = 0;
-    this.commit('simulate');
+  searchAppointments(query) {
+    return searchAppointments(this.state.appointments, query).map((a) => ({ ...a }));
   }
 
   resetDemo() {
@@ -291,7 +326,6 @@ export class LocalDataStore {
 
   updateSettings(patch = {}) {
     const next = { ...this.state.settings };
-    if ('loyaltyEnabled' in patch) next.loyaltyEnabled = Boolean(patch.loyaltyEnabled);
     // Barbeiro autônomo: "manter conectado neste aparelho" (só na demo; em produção seria uma sessão de login).
     if ('keepPanelOpen' in patch) next.keepPanelOpen = Boolean(patch.keepPanelOpen);
     this.state.settings = next;

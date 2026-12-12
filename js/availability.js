@@ -1,9 +1,9 @@
 // Motor de disponibilidade (puro, sem DOM e sem storage).
 // Regras: grade de 30 min, expediente, almoço/bloqueios, agendamentos ativos
-// e duração INTEGRAL do serviço (um serviço bloqueia todo horário que seu intervalo sobrepõe).
+// e duração INTEGRAL dos serviços somados (bloqueia todo horário que o intervalo sobrepõe).
 
-import { CONFIG, ACTIVE_STATUSES, getService } from './config.js';
-import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js';
+import { CONFIG, ACTIVE_STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=4';
+import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js?v=4';
 
 export function isOpenDay(key, config = CONFIG) {
   return config.hours.openDays.includes(weekdayOf(key));
@@ -100,17 +100,18 @@ export function pickBarber({ dateKey: key, time, duration, appointments = [], co
   return best;
 }
 
-// Horários livres do dia para um serviço. barberId pode ser 'any'.
-// Retorna [{ time, barberId }].
-export function availableSlots({ dateKey: key, serviceId, barberId = 'any', appointments = [], config = CONFIG, now = null }) {
-  const service = getService(serviceId, config);
-  if (!service || !isOpenDay(key, config)) return [];
+// Horários livres do dia para um ou mais serviços (serviceIds; serviceId aceito por conveniência).
+// A duração usada é a SOMA dos serviços. barberId pode ser 'any'. Retorna [{ time, barberId }].
+export function availableSlots({ dateKey: key, serviceIds, serviceId, barberId = 'any', appointments = [], config = CONFIG, now = null }) {
+  const ids = normalizeServiceIds(serviceIds ?? serviceId, config);
+  if (!ids || !isOpenDay(key, config)) return [];
+  const { duration } = servicesSummary(ids, config);
   const out = [];
   for (const time of gridTimes(config)) {
     if (barberId === 'any') {
-      const chosen = pickBarber({ dateKey: key, time, duration: service.duration, appointments, config, now });
+      const chosen = pickBarber({ dateKey: key, time, duration, appointments, config, now });
       if (chosen) out.push({ time, barberId: chosen });
-    } else if (checkInterval({ barberId, dateKey: key, time, duration: service.duration, appointments, config, now }).ok) {
+    } else if (checkInterval({ barberId, dateKey: key, time, duration, appointments, config, now }).ok) {
       out.push({ time, barberId });
     }
   }
@@ -118,10 +119,10 @@ export function availableSlots({ dateKey: key, serviceId, barberId = 'any', appo
 }
 
 // Próximos N horários livres (qualquer barbeiro) a partir de agora.
-export function nextFreeSlots({ count = 3, serviceId = 'corte', appointments = [], config = CONFIG, now, days }) {
+export function nextFreeSlots({ count = 3, serviceIds = ['corte'], appointments = [], config = CONFIG, now, days }) {
   const out = [];
   for (const key of days) {
-    for (const s of availableSlots({ dateKey: key, serviceId, barberId: 'any', appointments, config, now })) {
+    for (const s of availableSlots({ dateKey: key, serviceIds, barberId: 'any', appointments, config, now })) {
       out.push({ dateKey: key, ...s });
       if (out.length >= count) return out;
     }

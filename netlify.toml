@@ -15,6 +15,14 @@
   for = "/*.js"
   [headers.values]
     Content-Type = "text/javascript; charset=utf-8"
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# CSS e JS sempre revalidados: o navegador nunca mistura arquivo novo com arquivo velho.
+# (Os links também levam ?v=N; suba o N quando publicar mudanças.)
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 # Testes e documentação de desenvolvimento não precisam ser servidos.
 [[redirects]]

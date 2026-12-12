@@ -26,13 +26,35 @@ export const CONFIG = Object.freeze({
 
   slotStepMinutes: 30,
 
+  // price: valor INTERNO de exemplo do serviço sozinho, em reais. Aparece só no painel
+  // ("valores de exemplo da demo"), nunca no site do cliente. Edite à vontade.
   services: [
-    { id: 'corte', name: 'Corte', duration: 30, description: 'Máquina e tesoura, com acabamento na navalha.' },
-    { id: 'barba', name: 'Barba', duration: 25, description: 'Barba aparada e contornada na navalha.' },
-    { id: 'corte-barba', name: 'Corte + Barba', duration: 50, description: 'Corte e barba no mesmo horário.' },
-    { id: 'degrade', name: 'Degradê', duration: 40, description: 'Degradê na máquina, do zero até a altura que você pedir.' },
-    { id: 'pezinho', name: 'Pezinho', duration: 10, description: 'Acerto da nuca e das costeletas entre um corte e outro.' },
-    { id: 'sobrancelha', name: 'Sobrancelha', duration: 10, description: 'Limpeza da sobrancelha na navalha.' },
+    { id: 'corte', name: 'Corte', duration: 30, price: 40, description: 'Máquina e tesoura, com acabamento na navalha.' },
+    { id: 'barba', name: 'Barba', duration: 25, price: 30, description: 'Barba aparada e contornada na navalha.' },
+    { id: 'sobrancelha', name: 'Sobrancelha', duration: 10, price: 15, description: 'Limpeza da sobrancelha na navalha.' },
+  ],
+
+  // No agendamento o cliente pode juntar serviços (ex.: Corte + Barba), até este limite.
+  maxServicesPerBooking: 3,
+
+  // Preço de exemplo POR COMBINAÇÃO (o combo sai mais barato que a soma). Chave: ids na ordem
+  // de services, unidos por '+'. Combinação fora da tabela = soma dos preços de cada serviço.
+  comboPrices: {
+    corte: 40,
+    barba: 30,
+    sobrancelha: 15,
+    'corte+barba': 60,
+    'corte+sobrancelha': 50,
+    'barba+sobrancelha': 40,
+    'corte+barba+sobrancelha': 70,
+  },
+
+  // Fotos da seção "Modelos de corte". Cada demo tem as suas (não repita fotos entre demos).
+  // src relativo à raiz do site; WebP 600×800, até 150 KB. Créditos em assets/img/CREDITS.md.
+  gallery: [
+    { src: 'assets/img/corte-liso-perfil.webp', label: 'Social liso', alt: 'Cabelo liso curto penteado para o lado, laterais baixas, cliente de perfil com capa preta' },
+    { src: 'assets/img/corte-cacheado-topo.webp', label: 'Cacheado no topo', alt: 'Cabelo cacheado volumoso no topo com laterais curtas, homem de barba olhando para a câmera' },
+    { src: 'assets/img/corte-crespo-capa.webp', label: 'Crespo baixo', alt: 'Cabelo crespo curto e alinhado, cliente de barba sorrindo de capa clara na cadeira' },
   ],
 
   // Um barbeiro só. O código aceita mais de um (vira a versão "barbearia"),
@@ -43,21 +65,20 @@ export const CONFIG = Object.freeze({
     {
       id: 'rafa',
       name: 'Rafa',
-      specialty: 'Degradê, navalha e barba',
+      specialty: 'Corte, barba e navalha',
       slogan: 'Uma cadeira, um barbeiro e o seu horário garantido.',
       photo: 'assets/img/barbeiro-rafa.webp',
       cutout: 'assets/img/barbeiro-solo.webp',
       photoAlt: 'Rafa, barbeiro, sorrindo, de avental preto, com tesoura e pente na mão',
+      // WhatsApp REAL do barbeiro, só dígitos com DDI (ex.: '5521999999999'). Vazio na demo:
+      // o botão "Avisar o barbeiro" abre o WhatsApp sem destinatário e avisa que é simulação.
+      whatsapp: '',
     },
   ],
 
   // Decisão do dono do projeto: sem preço nas telas do cliente.
-  // Mantido aqui para uso futuro; nenhuma tela lê preço enquanto for false.
+  // Os valores de services[].price aparecem só no painel.
   showPrices: false,
-
-  // Cartão fidelidade: chave opcional, desligada por padrão (editável no painel).
-  loyaltyEnabled: false,
-  loyaltyGoal: 10,
 
   contact: {
     // Número REAL do vendedor (B2B), só dígitos com DDI, ex.: '5521999999999'.
@@ -66,12 +87,22 @@ export const CONFIG = Object.freeze({
   },
 
   demo: {
-    schemaVersion: 1,
+    // Botão "Painel do barbeiro" sempre à vista no topo do site (modo demonstração).
+    // Na versão final, false: o painel só abre pelo endereço /painel/ e pela senha.
+    showPanelLink: true,
+    schemaVersion: 3, // mude quando o formato dos dados mudar: dados antigos são descartados
     virtualTime: '09:30', // "agora" simulado sobre o dia da demo
     horizonDays: 7, // dias abertos mostrados à frente (contando hoje)
     absentDays: 30, // mais que isso sem vir = cliente sumido
     pin: '1234',
     sampleClientPhone: '(21) 99999-0000', // cliente de exemplo para testar o reconhecimento
+  },
+
+  // Regras usadas na página /termos/ (modelo editável).
+  terms: {
+    lateToleranceMin: 10, // tolerância de atraso
+    cancelNoticeHours: 2, // antecedência para cancelar ou remarcar
+    updatedAt: '2026-12-12', // data da última atualização dos termos
   },
 
   limits: {
@@ -85,6 +116,59 @@ export const STATUSES = Object.freeze(['marcado', 'atendido', 'cancelado', 'falt
 
 export function getService(id, config = CONFIG) {
   return config.services.find((s) => s.id === id) || null;
+}
+
+// Valida a escolha de serviços do agendamento: ao menos 1, no máximo maxServicesPerBooking,
+// sem repetir e só ids existentes. Devolve os ids na ordem da configuração, ou null.
+export function normalizeServiceIds(ids, config = CONFIG) {
+  const list = Array.isArray(ids) ? ids : ids ? [ids] : [];
+  if (!list.length || list.length > config.maxServicesPerBooking) return null;
+  if (new Set(list).size !== list.length) return null;
+  if (!list.every((id) => getService(id, config))) return null;
+  return config.services.map((s) => s.id).filter((id) => list.includes(id));
+}
+
+// Identificador de uma combinação: ids na ordem da configuração, unidos por '+'.
+export function comboKey(ids, config = CONFIG) {
+  const list = Array.isArray(ids) ? ids : [ids];
+  return config.services.map((s) => s.id).filter((id) => list.includes(id)).join('+');
+}
+
+// Preço de exemplo de uma combinação: o da tabela comboPrices ou, se faltar, a soma.
+export function comboPrice(ids, config = CONFIG) {
+  const key = comboKey(ids, config);
+  const table = config.comboPrices || {};
+  if (Number.isFinite(table[key])) return table[key];
+  return key ? key.split('+').reduce((t, id) => t + (Number(getService(id, config)?.price) || 0), 0) : 0;
+}
+
+// Resumo de uma combinação de serviços: rótulo ("Corte + Barba"), duração (soma) e valor (tabela de combos).
+export function servicesSummary(ids, config = CONFIG) {
+  const wanted = Array.isArray(ids) ? ids : [ids];
+  const list = config.services.filter((s) => wanted.includes(s.id));
+  return {
+    ids: list.map((s) => s.id),
+    key: list.map((s) => s.id).join('+'),
+    label: list.map((s) => s.name).join(' + '),
+    duration: list.reduce((t, s) => t + s.duration, 0),
+    price: list.length ? comboPrice(list.map((s) => s.id), config) : 0,
+  };
+}
+
+// Todas as combinações possíveis (para o encaixe no painel), na ordem: 1 serviço, 2, 3.
+export function serviceCombos(config = CONFIG) {
+  const ids = config.services.map((s) => s.id);
+  const out = [];
+  for (let mask = 1; mask < 1 << ids.length; mask++) {
+    const combo = ids.filter((_, i) => mask & (1 << i));
+    if (combo.length <= config.maxServicesPerBooking) out.push(combo);
+  }
+  return out.sort((a, b) => a.length - b.length);
+}
+
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+export function formatBRL(value) {
+  return BRL.format(Number(value) || 0);
 }
 
 export function getBarber(id, config = CONFIG) {

@@ -642,6 +642,69 @@
   outline-offset: 2px;
 }
 
+/* Serviços no agendamento: cartões que ligam e desligam (vários ao mesmo tempo) */
+.svc-pick {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 560px) {
+  .svc-pick {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.choice--toggle .choice__box {
+  grid-template-columns: 24px 1fr;
+  column-gap: 10px;
+  align-items: center;
+}
+.choice--toggle .choice__name,
+.choice--toggle .choice__meta {
+  grid-column: 2;
+}
+.choice__check {
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--gray-500);
+  border-radius: 4px;
+  background: var(--white);
+  position: relative;
+}
+.choice--toggle input:checked + .choice__box .choice__check {
+  background: var(--black);
+  border-color: var(--black);
+}
+.choice--toggle input:checked + .choice__box .choice__check::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 1px;
+  width: 7px;
+  height: 13px;
+  border: solid var(--white);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.choice--toggle input:disabled + .choice__box {
+  opacity: 0.5;
+}
+.svc-pick__count {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--gray-700);
+}
+.svc-pick__count strong {
+  color: var(--black);
+}
+.svc-pick__need {
+  font-weight: 700;
+  color: var(--black);
+}
+
 .pick-summary {
   display: flex;
   justify-content: space-between;

@@ -10,11 +10,41 @@
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/tokens.css" />
-    <link rel="stylesheet" href="css/base.css" />
-    <link rel="stylesheet" href="css/site.css" />
-    <link rel="stylesheet" href="css/escuro.css" />
-    <script type="module" src="js/site.js"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=4" />
+    <link rel="stylesheet" href="css/base.css?v=4" />
+    <link rel="stylesheet" href="css/site.css?v=4" />
+    <link rel="stylesheet" href="css/escuro.css?v=4" />
+    <link rel="stylesheet" href="css/gba.css?v=4" />
+    <script type="module" src="js/site.js?v=4"></script>
+    <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
+    <script>
+      (function () {
+        var KEY = 'barbeiroautonomo.demo';
+        function show() {
+          if (document.documentElement.dataset.ready || document.getElementById('boot-error') || !document.body) return;
+          var box = document.createElement('div');
+          box.id = 'boot-error';
+          box.className = 'boot-error';
+          box.setAttribute('role', 'alert');
+          var p = document.createElement('p');
+          p.textContent = 'Não foi possível carregar a demonstração.';
+          var again = document.createElement('button');
+          again.type = 'button';
+          again.className = 'btn btn--sm';
+          again.textContent = 'Recarregar';
+          again.onclick = function () { location.reload(); };
+          var reset = document.createElement('button');
+          reset.type = 'button';
+          reset.className = 'btn btn--sm';
+          reset.textContent = 'Reiniciar demo';
+          reset.onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+          box.append(p, again, reset);
+          document.body.prepend(box);
+        }
+        window.addEventListener('error', function () { if (!document.documentElement.dataset.ready) setTimeout(show, 0); });
+        window.addEventListener('load', function () { setTimeout(show, 4000); });
+      })();
+    </script>
   </head>
   <body class="site">
     <a class="skip" href="#conteudo">Pular para o conteúdo</a>
@@ -25,12 +55,10 @@
           <img class="topbar__logo" data-brand-logo src="assets/img/logo-rafa-icone.webp" width="128" height="128" alt="Logo do Rafa Barbeiro: letra R" />
           <span class="topbar__text">
             <span class="topbar__name display" data-brand="name">Rafa Barbeiro</span>
-            <span class="topbar__place" data-brand="place">Méier · Rio de Janeiro</span>
           </span>
         </a>
         <button class="btn btn--primary topbar__cta" type="button" data-book>Agendar</button>
       </div>
-      <div class="pole" role="presentation"></div>
     </header>
 
     <main id="conteudo">
@@ -67,6 +95,9 @@
         </div>
       </section>
 
+      <!-- Faixa de poste de barbeiro: divisor fino entre o topo e o resto -->
+      <div class="pole pole--divider" role="presentation"></div>
+
       <!-- Serviços -->
       <section class="section" id="servicos" aria-labelledby="services-title">
         <div class="wrap">
@@ -79,23 +110,11 @@
       <section class="section" aria-labelledby="gallery-title">
         <div class="wrap">
           <div class="section__head">
-            <h2 id="gallery-title" class="section__title display">Todo tipo de cabelo</h2>
+            <h2 id="gallery-title" class="section__title display">Modelos de corte</h2>
             <span class="tag tag--sim">Fotos ilustrativas</span>
           </div>
-          <ul class="gallery">
-            <li>
-              <img src="assets/img/corte-lateral.webp" width="600" height="800" loading="lazy" decoding="async" alt="Cabelo liso curto no topo com degradê nas laterais, visto de lado, contra parede cinza lisa" />
-              <span>Liso</span>
-            </li>
-            <li>
-              <img src="assets/img/corte-cacheado.webp" width="600" height="800" loading="lazy" decoding="async" alt="Cabelo cacheado volumoso no topo com laterais baixas em degradê, cliente de capa na cadeira" />
-              <span>Cacheado</span>
-            </li>
-            <li>
-              <img src="assets/img/corte-crespo.webp" width="600" height="800" loading="lazy" decoding="async" alt="Cabelo crespo sendo aparado na máquina, cliente de costas com capa na cadeira" />
-              <span>Crespo</span>
-            </li>
-          </ul>
+          <!-- Fotos vêm de js/config.js (gallery): cada demo tem as suas. -->
+          <ul class="gallery" id="gallery"></ul>
         </div>
       </section>
 
@@ -127,7 +146,7 @@
               <span class="quote__who">Carlos · Méier, RJ <em>(exemplo)</em></span>
             </li>
             <li class="quote">
-              <p>"Antes eu chegava e tinha três na frente. Agora marco o degradê do sábado na quinta e pronto."</p>
+              <p>"Antes eu chegava e tinha três na frente. Agora marco o corte do sábado na quinta e pronto."</p>
               <span class="quote__who">Anderson · Cachambi, RJ <em>(exemplo)</em></span>
             </li>
             <li class="quote">
@@ -166,9 +185,10 @@
         </div>
       </div>
       <div class="wrap footer__demo">
-        <p>Demonstração comercial. Barbeiro, clientes e depoimentos são fictícios. Os dados ficam salvos só neste aparelho.</p>
-        <button class="btn btn--sm footer__reset" type="button" id="reset-demo">Reiniciar demo</button>
+        <p>Demonstração comercial. Barbeiro, clientes e depoimentos são fictícios. Os dados ficam salvos só neste aparelho. Para recomeçar, use "Reiniciar demo" na barra do topo.</p>
       </div>
+      <!-- Termos de serviço + selo "Desenvolvido por GBA Systems" (js/gba.js) -->
+      <div data-gba-footer></div>
     </footer>
 
     <!-- Barra fixa inferior (celular) -->

@@ -35,9 +35,14 @@ export class ApiDataStore {
     throw new Error('ApiDataStore não implementado (demo local).');
   }
 
-  // Em produção não existe: o tempo passa de verdade.
-  async simulateTimePassageForDemo() {
-    throw new Error('Simulação de tempo existe só na demonstração.');
+  // TODO: GET /finance?month=AAAA-MM — calculado no servidor com os preços reais.
+  async getFinance() {
+    throw new Error('ApiDataStore não implementado (demo local).');
+  }
+
+  // TODO: GET /appointments?client=nome
+  async searchAppointments(_query) {
+    throw new Error('ApiDataStore não implementado (demo local).');
   }
 
   // Em produção não existe.
