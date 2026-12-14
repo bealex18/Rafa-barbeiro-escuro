@@ -3,8 +3,8 @@
 // e ganha o selo no canto inferior direito do rodapé, junto com css/gba.css.
 // Não fica fixo na tela, para não disputar espaço com as barras fixas.
 
-import { CONFIG } from './config.js?v=9';
-import { withBranding } from './branding.js?v=9';
+import { CONFIG } from './config.js?v=10';
+import { withBranding } from './branding.js?v=10';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

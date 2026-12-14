@@ -1703,34 +1703,22 @@ main section[id] {
   font-size: 14px;
 }
 
-/* ---------- Meus cortes ---------- */
-.mycuts__lead {
-  max-width: 60ch;
-  margin-bottom: var(--s4);
-  color: #d4d4d4;
+/* ---------- Meus cortes (janela, no mesmo visual claro da janela de agendar) ---------- */
+.mycuts-dlg {
+  width: min(560px, calc(100vw - 16px));
 }
-.mycuts__box {
-  max-width: 640px;
+.mycuts-dlg__lead {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #52525b;
 }
 .mycuts__form {
   display: grid;
   gap: var(--s3);
-  max-width: 420px;
 }
-.mycuts .field small,
-.mycuts .note {
-  color: var(--text-dim);
-}
-.mycuts .input {
-  background: var(--bg-1);
-  color: var(--text);
-  border-color: #555;
-}
-.mycuts .input:focus {
-  outline-color: var(--accent);
-}
-.mycuts .loading-line {
-  color: var(--text-dim);
+.mycuts-dlg .field small,
+.mycuts-dlg .note {
+  color: #52525b;
 }
 .mycuts__who {
   display: flex;
@@ -1738,21 +1726,18 @@ main section[id] {
   justify-content: space-between;
   gap: var(--s3);
   padding-bottom: var(--s3);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #e4e4e7;
   font-size: 18px;
 }
 .mycuts__logout {
   min-height: var(--tap);
 }
 .mycuts__h {
-  margin: var(--s5) 0 var(--s2);
+  margin: var(--s4) 0 var(--s2);
   font-size: 17px;
 }
 .mycuts__empty {
-  color: var(--text-dim);
-}
-.mycuts .linklike {
-  color: var(--accent);
+  color: #52525b;
 }
 .cuts {
   display: grid;
@@ -1766,10 +1751,11 @@ main section[id] {
   grid-template-columns: 1fr auto;
   gap: 4px var(--s3);
   padding: var(--s3);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--st-sched);
+  border: 1px solid #e4e4e7;
+  border-left: 4px solid #9ca3af;
   border-radius: var(--radius);
-  background: var(--bg-1);
+  background: #fafafa;
+  color: #111;
 }
 .cut--atendido {
   border-left-color: var(--st-done);
@@ -1783,7 +1769,7 @@ main section[id] {
 }
 .cut__when span,
 .cut__what {
-  color: #d4d4d4;
+  color: #3f3f46;
 }
 .cut__what {
   grid-column: 1;
@@ -1793,20 +1779,20 @@ main section[id] {
   grid-row: 1;
   align-self: start;
 }
-.cut__status--atendido {
-  border-color: var(--st-done);
-  color: var(--st-done);
+.booking .cut__status--atendido {
+  border-color: #047857;
+  color: #047857;
 }
-.cut__status--cancelado,
-.cut__status--faltou {
-  border-color: var(--st-lost);
-  color: #fca5a5;
+.booking .cut__status--cancelado,
+.booking .cut__status--faltou {
+  border-color: #b91c1c;
+  color: #b91c1c;
 }
 .cut__notes {
   grid-column: 1 / -1;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--text-dim);
+  color: #52525b;
   font-size: 14px;
 }
 .cut__notes-label {
@@ -1887,13 +1873,14 @@ main section[id] {
   margin-top: var(--s3);
   font-size: 15px;
 }
-.hero__mine a {
-  display: inline-flex;
-  align-items: center;
+/* inline-block (não flex): mantém o espaço antes de "Meus cortes" */
+.hero__mine-btn {
+  display: inline-block;
   min-height: var(--tap);
+  padding: 10px 0;
   color: #e5e5e5;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font: inherit;
+  font-weight: 400;
 }
 .route__btn span {
   text-align: left;

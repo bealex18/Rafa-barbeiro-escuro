@@ -209,7 +209,7 @@ test('modo demo sem Supabase: chaves vazias, store local e nada do supabase-js c
   assert.equal(isOnline({ backend: { supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'chave' } }), true);
   assert.equal(isOnline({ backend: { supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: ' ' } }), false);
   const store = await openStore({ role: 'site' });
-  assert.equal(store.constructor.name, 'LocalDataStore'); // ?v=9 cria outra instância do módulo
+  assert.equal(store.constructor.name, 'LocalDataStore'); // ?v=10 cria outra instância do módulo
   assert.equal(store.mode, 'demo');
   assert.equal(store.getClock().simulated, true);
   // site e painel não importam o supabase-js direto: só dataSource.js, e só no modo online.
@@ -478,4 +478,15 @@ test('vercel: mesmos bloqueios e cabeçalhos do netlify.toml', () => {
   assert.ok(v.headers.some((h) => /js\|css/.test(h.source) && h.headers.some((x) => x.value === 'public, max-age=0, must-revalidate')));
   const ignore = read('.vercelignore').split('\n').filter((l) => l && !l.startsWith('#'));
   assert.deepEqual(ignore, ['/tests', '/docs', '/supabase', '/SETUP.md']);
+});
+
+test('"Meus cortes" é uma janela: some da página e abre pelos botões', () => {
+  const html = read('index.html');
+  assert.ok(!/<section[^>]+id="meus-cortes"/.test(html), 'sem seção na página');
+  assert.match(html, /<dialog class="booking mycuts-dlg" id="mycuts" aria-labelledby="mycuts-title">/);
+  assert.match(html, /class="booking__body" id="my-cuts"/);
+  assert.equal(html.match(/data-mycuts/g).length, 2, 'topo e chamada no início da página');
+  const site = read('js/site.js');
+  assert.match(site, /for \(const btn of document\.querySelectorAll\('\[data-mycuts\]'\)\) btn\.addEventListener\('click', openMyCuts\)/);
+  assert.match(site, /if \(window\.location\.hash === '#meus-cortes'\) openMyCuts\(\)/);
 });

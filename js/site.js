@@ -2,15 +2,15 @@
 // Modo demo (sem Supabase no config.js): dados só no aparelho, horário simulado, "Reiniciar demo".
 // Modo online: agenda real no banco, data e hora reais (America/Sao_Paulo), sem nada fictício de demo.
 
-import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=9';
-import { ONLINE, openStore } from './dataSource.js?v=9';
-import { resolveBranding } from './branding.js?v=9';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref, applyMode } from './ui.js?v=9';
-import { mountGbaFooter } from './gba.js?v=9';
-import { setupBarberMotion } from './motion.js?v=9';
-import { clearClientToken, readClientToken, saveClientToken } from './clientAccess.js?v=9';
-import { bookingWindow, inBookingWindow, monthGrid, monthLabel, monthOf, windowMonths, MONTHS } from './availability.js?v=9';
-import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, pad2, barberNoticeText } from './utils.js?v=9';
+import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=10';
+import { ONLINE, openStore } from './dataSource.js?v=10';
+import { resolveBranding } from './branding.js?v=10';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref, applyMode } from './ui.js?v=10';
+import { mountGbaFooter } from './gba.js?v=10';
+import { setupBarberMotion } from './motion.js?v=10';
+import { clearClientToken, readClientToken, saveClientToken } from './clientAccess.js?v=10';
+import { bookingWindow, inBookingWindow, monthGrid, monthLabel, monthOf, windowMonths, MONTHS } from './availability.js?v=10';
+import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, pad2, barberNoticeText } from './utils.js?v=10';
 
 const branding = resolveBranding({ search: window.location.search, session: safeSession() });
 const base = siteBase();
@@ -884,7 +884,7 @@ function renderDone() {
       h('p', { class: 'done__line' }, h('strong', { text: `${dayLabel(a.dateKey)} às ${a.time}` })),
       h('p', { class: 'done__line', text: `${service.label} com ${barberName(a.barberId)} · ${service.duration} min` }),
       a.notes ? h('p', { class: 'done__notes' }, h('strong', { text: 'Observações: ' }), h('span', { text: a.notes })) : null,
-      h('p', { class: 'note', text: `Pronto, ${firstName(a.clientName || state.name)}. Seus horários ficam em "Meus cortes" (WhatsApp + senha).` }),
+      h('p', { class: 'note' }, `Pronto, ${firstName(a.clientName || state.name)}. Seus horários ficam em `, h('button', { class: 'linklike', type: 'button', onclick: () => (dialog.close(), openMyCuts()) }, 'Meus cortes'), '.'),
       notifyBarber(a, service),
     ),
   );
@@ -908,7 +908,35 @@ function notifyBarber(a, service) {
   );
 }
 
-// ---------- Meus cortes ----------
+// ---------- Meus cortes (janela) ----------
+// A página não mostra "Meus cortes": os botões [data-mycuts] abrem a janela #mycuts,
+// com o login (WhatsApp + senha) e, depois de entrar, os próximos horários e o histórico.
+const cutsDialog = $('#mycuts');
+const cutsBody = $('#my-cuts');
+
+function openMyCuts() {
+  if (dialog.open) dialog.close();
+  safeRender('#my-cuts', renderMyCuts, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
+  if (!cutsDialog.open) cutsDialog.showModal();
+  cutsBody.scrollTop = 0;
+  focusMyCuts();
+}
+
+// Foco no primeiro campo do login; logado, no título da janela (sem abrir o teclado no celular).
+function focusMyCuts() {
+  const field = cutsBody.querySelector('#mc-phone');
+  if (field) field.focus({ preventScroll: true });
+  else cutsDialog.querySelector('.booking__close')?.focus({ preventScroll: true });
+}
+
+cutsDialog.querySelector('[data-close]').append(icon('close', 22));
+cutsDialog.querySelector('[data-close]').addEventListener('click', () => cutsDialog.close());
+// Clique no fundo escuro fecha (como Esc).
+cutsDialog.addEventListener('click', (e) => {
+  if (e.target === cutsDialog) cutsDialog.close();
+});
+for (const btn of document.querySelectorAll('[data-mycuts]')) btn.addEventListener('click', openMyCuts);
+
 const CLIENT_STATUS = { marcado: 'Marcado', atendido: 'Atendido', cancelado: 'Cancelado', faltou: 'Falta' };
 const fullDate = (key) => {
   const d = parseDateKey(key);
@@ -931,6 +959,9 @@ function renderMyCuts() {
   const box = $('#my-cuts');
   if (!box) return;
   if (!store) return fill(box, loadingBox('Carregando…'));
+  // O texto "Entre com o WhatsApp e a senha" só aparece antes de entrar.
+  const lead = $('.mycuts-dlg__lead');
+  if (lead) lead.hidden = Boolean(me);
   if (!me) return renderMyCutsLogin(box);
   const today = me.todayKey || store.todayKey;
   const list = me.appointments || [];
@@ -945,7 +976,7 @@ function renderMyCuts() {
       h('button', { class: 'btn btn--sm mycuts__logout', type: 'button', onclick: logoutClient }, 'Sair'),
     ),
     h('h3', { class: 'mycuts__h', text: `Próximos (${upcoming.length})` }),
-    upcoming.length ? h('ul', { class: 'cuts' }, ...upcoming.map(cutItem)) : h('p', { class: 'mycuts__empty' }, 'Nenhum horário marcado. ', h('button', { class: 'linklike', type: 'button', onclick: () => openBooking({}) }, 'Agendar agora')),
+    upcoming.length ? h('ul', { class: 'cuts' }, ...upcoming.map(cutItem)) : h('p', { class: 'mycuts__empty' }, 'Nenhum horário marcado. ', h('button', { class: 'linklike', type: 'button', onclick: () => (cutsDialog.close(), openBooking({})) }, 'Agendar agora')),
     h('h3', { class: 'mycuts__h', text: `Anteriores (${past.length})` }),
     past.length ? h('ul', { class: 'cuts' }, ...past.map(cutItem)) : h('p', { class: 'mycuts__empty', text: 'Nada por aqui ainda.' }),
   );
@@ -988,7 +1019,8 @@ function renderMyCutsLogin(box) {
           return;
         }
         renderMyCuts();
-        $('#my-cuts .mycuts__h')?.scrollIntoView({ block: 'nearest' });
+        cutsBody.scrollTop = 0;
+        focusMyCuts();
       },
     },
     h('div', { class: 'field' }, h('label', { for: 'mc-phone', text: 'Seu WhatsApp' }), phone),
@@ -1006,6 +1038,7 @@ async function logoutClient() {
   me = null;
   clearClientToken();
   renderMyCuts();
+  focusMyCuts();
   try {
     if (token) await store.clientLogout(token);
   } catch {
@@ -1078,6 +1111,8 @@ mountGbaFooter({ branding, base });
 setupBarberMotion(document.querySelector('#barbeiro'));
 init();
 markReady();
+// Links antigos para /#meus-cortes abrem a janela de "Meus cortes".
+if (window.location.hash === '#meus-cortes') openMyCuts();
 
 // Outra aba (demo) ou volta para a página (online): relê a agenda e redesenha.
 let syncing = false;
