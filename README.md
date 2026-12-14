@@ -304,12 +304,13 @@ d. **O navegador interno do WhatsApp pode não manter `localStorage`/`sessionSto
 
 e. **Fica de fora desta versão:** API oficial do WhatsApp (envio automático), notificação push no celular do barbeiro com o painel fechado e vários barbeiros com login próprio. Login do barbeiro, banco compartilhado e trava de horário já existem no modo online.
 
-## Deploy (Netlify)
+## Deploy (Netlify ou Vercel)
 
 Publique a pasta como está (`netlify.toml` já define `publish = "."` sem comando de build).
 
 - `<meta name="robots" content="noindex, nofollow">` em todas as páginas e header `X-Robots-Tag: noindex, nofollow` em tudo.
 - `/tests/*`, `/supabase/*`, `/docs/*` e `/SETUP.md` respondem 404.
+- **Vercel** (onde o projeto está publicado hoje): a Vercel ignora o `netlify.toml`. O mesmo bloqueio está em `.vercelignore` (esses arquivos nem sobem) e no `vercel.json` (redireciona para `/404.html` e repete os cabeçalhos de `noindex` e de cache).
 - O Netlify não injeta selo no site publicado por padrão. Em links de "deploy preview" pode aparecer uma barra de revisão do Netlify: confira no celular que ela não cobre a barra fixa de agendamento antes de mandar o link (ou mande o link de produção).
 
 ## Verificação visual

@@ -467,3 +467,15 @@ test('supabase/schema.sql: RLS ligado, anônimo sem leitura das tabelas, trava e
   assert.match(sql, /alter publication supabase_realtime add table public\.appointments/);
   assert.match(sql, /returns table \(date_key date, start_time text, duration int\)/);
 });
+
+test('vercel: mesmos bloqueios e cabeçalhos do netlify.toml', () => {
+  const v = JSON.parse(read('vercel.json'));
+  const blocked = ['/tests/:path*', '/docs/:path*', '/supabase/:path*', '/SETUP.md'];
+  assert.deepEqual(v.redirects.map((r) => r.source), blocked);
+  assert.ok(v.redirects.every((r) => r.destination === '/404.html'));
+  const all = v.headers.find((h) => h.source === '/(.*)').headers;
+  assert.ok(all.some((h) => h.key === 'X-Robots-Tag' && h.value === 'noindex, nofollow'));
+  assert.ok(v.headers.some((h) => /js\|css/.test(h.source) && h.headers.some((x) => x.value === 'public, max-age=0, must-revalidate')));
+  const ignore = read('.vercelignore').split('\n').filter((l) => l && !l.startsWith('#'));
+  assert.deepEqual(ignore, ['/tests', '/docs', '/supabase', '/SETUP.md']);
+});
