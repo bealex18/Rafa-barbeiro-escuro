@@ -52,10 +52,12 @@ test('rótulos de honestidade presentes', () => {
 });
 
 test('WhatsApp: clientes fictícios sem número; só o comercial usa número', () => {
+  // Único número montado no código: o do cliente cadastrado, em waClientUrl (utils.js), com o 55 na frente.
   for (const [p, src] of shipped) {
-    const numbered = src.match(/wa\.me\/\d/g);
+    const numbered = src.replace(/wa\.me\/55\$\{p\}/g, '').match(/wa\.me\/\d/g);
     assert.equal(numbered, null, `wa.me com número fixo em ${p}`);
   }
+  assert.equal(shipped.filter(([, src]) => /wa\.me\/55\$\{p\}/.test(src)).map(([p]) => p).join(), 'js/utils.js');
   assert.match(read('js/painel.js'), /waShareUrl\(/);
   assert.match(read('js/painel.js'), /rel: 'noopener noreferrer'/);
 });

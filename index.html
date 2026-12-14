@@ -10,12 +10,12 @@
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/tokens.css?v=8" />
-    <link rel="stylesheet" href="css/base.css?v=8" />
-    <link rel="stylesheet" href="css/site.css?v=8" />
-    <link rel="stylesheet" href="css/escuro.css?v=8" />
-    <link rel="stylesheet" href="css/gba.css?v=8" />
-    <script type="module" src="js/site.js?v=8"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=9" />
+    <link rel="stylesheet" href="css/base.css?v=9" />
+    <link rel="stylesheet" href="css/site.css?v=9" />
+    <link rel="stylesheet" href="css/escuro.css?v=9" />
+    <link rel="stylesheet" href="css/gba.css?v=9" />
+    <script type="module" src="js/site.js?v=9"></script>
     <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
     <script>
       (function () {
@@ -27,7 +27,7 @@
           box.className = 'boot-error';
           box.setAttribute('role', 'alert');
           var p = document.createElement('p');
-          p.textContent = 'Não foi possível carregar a demonstração.';
+          p.textContent = 'Não foi possível carregar a página.';
           var again = document.createElement('button');
           again.type = 'button';
           again.className = 'btn btn--sm';
@@ -57,6 +57,7 @@
             <span class="topbar__name display" data-brand="name">Rafa Barbeiro</span>
           </span>
         </a>
+        <a class="btn btn--ghost topbar__mine" href="#meus-cortes">Meus cortes</a>
         <button class="btn btn--primary topbar__cta" type="button" data-book>Agendar</button>
       </div>
     </header>
@@ -74,12 +75,14 @@
             <div class="hero__slots" aria-labelledby="slots-title">
               <div class="hero__slots-head">
                 <h2 id="slots-title" class="hero__slots-title">Próximos horários livres</h2>
-                <span class="tag tag--sim">Agenda simulada</span>
+                <span class="tag tag--sim" data-demo-only>Agenda simulada</span>
               </div>
               <div class="slot-chips" id="hero-slots">
                 <span class="slot-chips__loading">Carregando horários…</span>
               </div>
             </div>
+
+            <p class="hero__mine"><a href="#meus-cortes">Já marcou? Veja seus horários em <strong>Meus cortes</strong></a></p>
 
             <ol class="howto" aria-label="Como funciona">
               <li><strong>1.</strong> Escolhe o serviço</li>
@@ -157,6 +160,39 @@
         </div>
       </section>
 
+      <!-- Meus cortes: próximos e anteriores, com WhatsApp + senha (js/site.js) -->
+      <section class="section mycuts" id="meus-cortes" aria-labelledby="mycuts-title">
+        <div class="wrap mycuts__wrap">
+          <div class="section__head">
+            <h2 id="mycuts-title" class="section__title display">Meus cortes</h2>
+          </div>
+          <p class="mycuts__lead">Veja seus horários marcados e o que você já fez. Entre com o WhatsApp e a senha criada no primeiro agendamento.</p>
+          <div class="mycuts__box" id="my-cuts" aria-live="polite">
+            <p class="loading-line" role="status"><span class="spinner" aria-hidden="true"></span>Carregando…</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Endereço: mapa do Google (sem chave) e botões de rota. Endereço e coordenadas em js/config.js (shop). -->
+      <section class="section section--alt route" id="endereco" aria-labelledby="route-title">
+        <div class="wrap route__wrap">
+          <div class="section__head">
+            <h2 id="route-title" class="section__title display">Como chegar</h2>
+          </div>
+          <div class="route__grid">
+            <div class="route__info">
+              <p class="route__address" id="map-address">Rua Dias da Cruz, 000 · Méier, Rio de Janeiro</p>
+              <p class="route__note"><span class="tag tag--sim" id="map-note">Endereço fictício</span></p>
+              <ul class="route__list" id="route-list" aria-label="Abrir a rota em outro aplicativo"></ul>
+              <p class="route__help">No botão da 99, o endereço é copiado: cole no destino.</p>
+            </div>
+            <div class="route__map">
+              <iframe id="map-frame" title="Mapa do endereço" width="600" height="400" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Fechamento: a mesma ação de sempre -->
       <section class="closing" aria-labelledby="closing-title">
         <div class="wrap closing__in">
@@ -181,10 +217,10 @@
         <div>
           <p class="footer__label">WhatsApp do barbeiro</p>
           <a class="btn footer__wa" id="footer-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer"></a>
-          <p class="footer__note">Na demo, abre o WhatsApp sem destinatário: o barbeiro é fictício.</p>
+          <p class="footer__note" data-demo-only>Na demo, abre o WhatsApp sem destinatário: o barbeiro é fictício.</p>
         </div>
       </div>
-      <div class="wrap footer__demo">
+      <div class="wrap footer__demo" data-demo-only>
         <p>Demonstração comercial. Barbeiro, clientes e depoimentos são fictícios. Os dados ficam salvos só neste aparelho. Para recomeçar, use "Reiniciar demo" na barra do topo.</p>
       </div>
       <!-- Termos de serviço + selo "Desenvolvido por GBA Systems" (js/gba.js) -->

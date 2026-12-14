@@ -1687,3 +1687,217 @@ main section[id] {
     animation: none;
   }
 }
+
+/* ---------- Topo: atalho para "Meus cortes" ---------- */
+.topbar__in {
+  gap: 8px;
+}
+.topbar__brand {
+  margin-right: auto;
+}
+.topbar__mine {
+  flex: none;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border-color: #444;
+  font-size: 14px;
+}
+
+/* ---------- Meus cortes ---------- */
+.mycuts__lead {
+  max-width: 60ch;
+  margin-bottom: var(--s4);
+  color: #d4d4d4;
+}
+.mycuts__box {
+  max-width: 640px;
+}
+.mycuts__form {
+  display: grid;
+  gap: var(--s3);
+  max-width: 420px;
+}
+.mycuts .field small,
+.mycuts .note {
+  color: var(--text-dim);
+}
+.mycuts .input {
+  background: var(--bg-1);
+  color: var(--text);
+  border-color: #555;
+}
+.mycuts .input:focus {
+  outline-color: var(--accent);
+}
+.mycuts .loading-line {
+  color: var(--text-dim);
+}
+.mycuts__who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+}
+.mycuts__logout {
+  min-height: var(--tap);
+}
+.mycuts__h {
+  margin: var(--s5) 0 var(--s2);
+  font-size: 17px;
+}
+.mycuts__empty {
+  color: var(--text-dim);
+}
+.mycuts .linklike {
+  color: var(--accent);
+}
+.cuts {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cut {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--st-sched);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.cut--atendido {
+  border-left-color: var(--st-done);
+}
+.cut--cancelado,
+.cut--faltou {
+  border-left-color: var(--st-lost);
+}
+.cut__when {
+  display: grid;
+}
+.cut__when span,
+.cut__what {
+  color: #d4d4d4;
+}
+.cut__what {
+  grid-column: 1;
+}
+.cut__status {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+}
+.cut__status--atendido {
+  border-color: var(--st-done);
+  color: var(--st-done);
+}
+.cut__status--cancelado,
+.cut__status--faltou {
+  border-color: var(--st-lost);
+  color: #fca5a5;
+}
+.cut__notes {
+  grid-column: 1 / -1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.cut__notes-label {
+  font-weight: 700;
+}
+
+/* ---------- Como chegar ---------- */
+.route__grid {
+  display: grid;
+  gap: var(--s5);
+}
+.route__address {
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.route__note {
+  margin-top: 6px;
+}
+.route__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.route__list li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.route__btn {
+  justify-content: space-between;
+  min-height: 52px;
+  border-color: #444;
+}
+.route__btn:hover {
+  border-color: var(--text);
+}
+.route__help {
+  margin-top: var(--s2);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.route__map {
+  position: relative;
+  min-height: 260px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-1);
+}
+.route__map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  border: 0;
+  /* mapa claro escurecido para combinar com o tema */
+  filter: grayscale(0.4) invert(0.9) hue-rotate(180deg) contrast(0.9);
+}
+@media (min-width: 768px) {
+  .route__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: stretch;
+  }
+  .route__map,
+  .route__map iframe {
+    min-height: 360px;
+  }
+}
+/* No celular estreito, o atalho do topo some (fica o link no topo da página e a seção). */
+@media (max-width: 479px) {
+  .topbar__mine {
+    display: none;
+  }
+}
+.hero__mine {
+  margin-top: var(--s3);
+  font-size: 15px;
+}
+.hero__mine a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: #e5e5e5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.route__btn span {
+  text-align: left;
+}
+.mycuts__submit {
+  min-height: 52px;
+}

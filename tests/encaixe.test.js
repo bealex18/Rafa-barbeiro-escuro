@@ -74,7 +74,7 @@ test('preço editado é guardado (com o de tabela ao lado) e usado nos totais', 
 test('o site não muda o preço: priceFinal do cliente é ignorado', () => {
   const store = mk();
   const day = emptyDay(store);
-  const r = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey: day, time: '10:00', clientName: 'Site', phone: '21988887777', source: 'site', acceptTerms: true, priceFinal: 1 });
+  const r = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey: day, time: '10:00', clientName: 'Site', phone: '21988887777', source: 'site', pin: '1234', acceptTerms: true, priceFinal: 1 });
   assert.equal(r.ok, true);
   assert.equal(r.appointment.priceFinal, 40);
 });
@@ -87,7 +87,7 @@ test('encaixe bloqueia a agenda pela duração total e o site não marca nesses 
   const free = store.getAvailableSlots({ dateKey: day, serviceIds: ['sobrancelha'], barberId: 'any' }).map((s) => s.time);
   for (const t of ['14:00', '14:30', '15:00']) assert.ok(!free.includes(t), `${t} devia estar ocupado`);
   assert.ok(free.includes('15:30'));
-  const site = store.createAppointment({ serviceIds: ['sobrancelha'], barberId: 'any', dateKey: day, time: '15:00', clientName: 'Site', phone: '21988887777', source: 'site', acceptTerms: true });
+  const site = store.createAppointment({ serviceIds: ['sobrancelha'], barberId: 'any', dateKey: day, time: '15:00', clientName: 'Site', phone: '21988887777', source: 'site', pin: '1234', acceptTerms: true });
   assert.equal(site.ok, false);
   assert.equal(site.reason, 'ocupado');
 });
@@ -134,15 +134,15 @@ test('o mesmo caso pelo site continua recusado (e sem origem não há atalho)', 
   const store = mk();
   const today = store.todayKey;
   const site = { serviceIds: ['corte', 'barba'], barberId: 'rafa', dateKey: today, time: '13:30', clientName: 'Cliente Site', phone: '21988887777', acceptTerms: true };
-  const r = store.createAppointment({ ...site, source: 'site' });
+  const r = store.createAppointment({ ...site, source: 'site', pin: '1234' });
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'ocupado');
-  assert.equal(store.createAppointment({ ...site, barberId: 'any', source: 'site' }).ok, false);
+  assert.equal(store.createAppointment({ ...site, barberId: 'any', source: 'site', pin: '1234' }).ok, false);
   assert.equal(store.createAppointment({ ...site }).ok, false); // sem source: revalida
   assert.equal(store.createAppointment({ ...site, source: 'qualquer' }).ok, false);
   const day = emptyDay(store);
-  assert.equal(store.createAppointment({ ...site, dateKey: day, time: '11:30', serviceIds: ALL, source: 'site' }).reason, 'bloqueio');
-  assert.equal(store.createAppointment({ ...site, dateKey: day, time: '19:30', source: 'site' }).reason, 'fora-do-expediente');
+  assert.equal(store.createAppointment({ ...site, dateKey: day, time: '11:30', serviceIds: ALL, source: 'site', pin: '1234' }).reason, 'bloqueio');
+  assert.equal(store.createAppointment({ ...site, dateKey: day, time: '19:30', source: 'site', pin: '1234' }).reason, 'fora-do-expediente');
   // o site do cliente sempre envia source 'site' (nunca o caminho do barbeiro)
   const siteJs = readFileSync(new URL('../js/site.js', import.meta.url), 'utf8');
   assert.match(siteJs, /source: 'site'/);
@@ -259,7 +259,7 @@ test('"Já atendido agora" nasce como atendido (dinheiro já recebido), só hoje
   const day = emptyDay(store);
   assert.equal(fitIn(store, { serviceIds: ['corte'], dateKey: day, time: '10:00', alreadyDone: true }).reason, 'atendido-fora-de-hoje');
   // o site nunca cria "atendido"
-  const s = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey: day, time: '11:00', clientName: 'Site', phone: '21988887777', source: 'site', acceptTerms: true, alreadyDone: true });
+  const s = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey: day, time: '11:00', clientName: 'Site', phone: '21988887777', source: 'site', pin: '1234', acceptTerms: true, alreadyDone: true });
   assert.equal(s.appointment.status, 'marcado');
 });
 
@@ -271,7 +271,7 @@ test('WhatsApp é opcional no encaixe e obrigatório no site', () => {
   assert.equal(semFone.appointment.phone, '');
   assert.equal(fitIn(store, { serviceIds: ['corte'], dateKey: day, time: '10:00', phone: '123' }).reason, 'telefone'); // digitado errado: avisa
   assert.equal(fitIn(store, { serviceIds: ['corte'], dateKey: day, time: '10:00', phone: '(21) 97777-6666' }).ok, true);
-  const site = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey: day, time: '11:00', clientName: 'Site', phone: '', source: 'site', acceptTerms: true });
+  const site = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey: day, time: '11:00', clientName: 'Site', phone: '', source: 'site', pin: '1234', acceptTerms: true });
   assert.equal(site.ok, false);
   assert.equal(site.reason, 'telefone');
   assert.equal(fitIn(store, { serviceIds: [], dateKey: day, time: '14:00' }).reason, 'servico');
@@ -279,7 +279,7 @@ test('WhatsApp é opcional no encaixe e obrigatório no site', () => {
 });
 
 test('migração: encaixe antigo sem services ou sem preço é corrigido; sem serviço identificável é descartado', () => {
-  assert.equal(CONFIG.demo.schemaVersion, 5);
+  assert.equal(CONFIG.demo.schemaVersion, 6);
   const seedStore = mk();
   const seedDay = seedStore.todayKey;
   const day = emptyDay(seedStore);
@@ -318,7 +318,7 @@ test('migração: encaixe antigo sem services ou sem preço é corrigido; sem se
   assert.equal(store.getAppointments().length, old.appointments.length - 2);
   assert.ok(store.getAppointments().every((a) => Number.isFinite(a.priceFinal) && a.services.length >= 1));
   const saved = JSON.parse(storage.getItem(STORAGE_KEY));
-  assert.equal(saved.schemaVersion, 5);
+  assert.equal(saved.schemaVersion, 6);
   assert.equal(isValidData(saved), true);
   assert.ok(store.getValues().history.items.some((a) => a.id === 'old_list' && a.value === 50));
 

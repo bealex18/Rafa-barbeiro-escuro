@@ -2,9 +2,17 @@
 // Todas as datas são OFFSETS relativos a demoToday, nunca datas fixas,
 // e sempre caem em dias abertos. Cada agendamento guarda uma lista de serviços.
 
-import { CONFIG, servicesSummary } from './config.js?v=8';
-import { addDays } from './utils.js?v=8';
-import { checkInterval, gridTimes, isOpenDay, openDaysFrom, openDayAtLeastDaysAgo } from './availability.js?v=8';
+import { CONFIG, servicesSummary } from './config.js?v=9';
+import { addDays, sha256Hex } from './utils.js?v=9';
+import { checkInterval, gridTimes, isOpenDay, openDaysFrom, openDayAtLeastDaysAgo } from './availability.js?v=9';
+
+// Cliente de exemplo de "Meus cortes" (WhatsApp demo.sampleClientPhone, senha demo.sampleClientPin).
+export const DEMO_PIN_CLIENT = 'c_joao';
+
+// Hash da senha na DEMO (dados só no aparelho). No modo online quem faz o hash é o banco (bcrypt).
+export function demoPinHash(clientId, pin) {
+  return sha256Hex(`pin:${clientId}:${pin}`);
+}
 
 // [id, nome, telefone canônico]
 const CLIENTS = [
@@ -68,6 +76,9 @@ const UPCOMING = [
   [1, 'c_daniel', '14:00', CB],
   [2, 'c_rodrigo', '09:00', ALL],
   [3, 'c_thiago', '15:00', CS],
+  // Depois da primeira semana: o painel mostra os 30 dias que o cliente pode marcar.
+  [9, 'c_vinicius', '10:00', C],
+  [15, 'c_yuri', '16:00', CB],
 ];
 
 // Histórico (atendidos): [clienteId, dias atrás (mínimo), serviços]
@@ -102,7 +113,7 @@ const MONTH_TIMES = ['09:30', '15:00'];
 const HISTORY_TIMES = ['09:00', '10:00', '11:00', '14:00', '15:30', '17:00', '18:30'];
 
 export function buildSeed(todayKey, config = CONFIG) {
-  const clients = CLIENTS.map(([id, name, phone]) => ({ id, name, phone, createdAt: 'seed' }));
+  const clients = CLIENTS.map(([id, name, phone]) => ({ id, name, phone, createdAt: 'seed', ...(id === DEMO_PIN_CLIENT ? { pinHash: demoPinHash(id, config.demo.sampleClientPin) } : {}) }));
   const byId = Object.fromEntries(clients.map((c) => [c.id, c]));
   const appointments = [];
 
@@ -125,6 +136,7 @@ export function buildSeed(todayKey, config = CONFIG) {
       status,
       source: 'seed',
       isNew: false,
+      notes: '',
       seenByBarber: true, // o cenário começa sem bolinhas de "novo" na agenda
       createdAt: 'seed',
     });
@@ -140,7 +152,7 @@ export function buildSeed(todayKey, config = CONFIG) {
 
   for (const [cid, time, svc, status] of TODAY) make(cid, todayKey, time, svc, status);
 
-  const ahead = openDaysFrom(todayKey, 4, config);
+  const ahead = openDaysFrom(todayKey, 16, config);
   for (const [idx, cid, time, svc] of UPCOMING) make(cid, ahead[idx], time, svc, 'marcado');
 
   HISTORY.forEach(([cid, daysAgo, svc], i) => {

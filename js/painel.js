@@ -2,16 +2,16 @@
 // agenda (tabela no computador, lista de cartões no celular) e clientes sumidos.
 // Tudo lido e escrito via DataStore. "Reiniciar demo" fica na barra de demonstração do topo.
 
-import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=8';
-import { apptLabel, apptPrice, badgeText, isUnseen, isWalkIn, unseenCountByBarber, unseenCountByDay } from './insights.js?v=8';
-import { LocalDataStore, fitFormReady, parsePrice } from './store.js?v=8';
-import { resolveBranding, withBranding } from './branding.js?v=8';
-import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=8';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady } from './ui.js?v=8';
-import { renderValues } from './valores.js?v=8';
-import { mountGbaFooter } from './gba.js?v=8';
-import { tapBounce } from './motion.js?v=8';
-import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone } from './utils.js?v=8';
+import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=9';
+import { apptLabel, apptPrice, badgeText, isUnseen, isWalkIn, unseenCountByBarber, unseenCountByDay } from './insights.js?v=9';
+import { LocalDataStore, fitFormReady, parsePrice } from './store.js?v=9';
+import { resolveBranding, withBranding } from './branding.js?v=9';
+import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=9';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady } from './ui.js?v=9';
+import { renderValues } from './valores.js?v=9';
+import { mountGbaFooter } from './gba.js?v=9';
+import { tapBounce } from './motion.js?v=9';
+import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone } from './utils.js?v=9';
 
 const store = new LocalDataStore();
 const session = safeSession();
