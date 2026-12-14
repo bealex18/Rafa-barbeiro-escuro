@@ -127,7 +127,7 @@ export const CONFIG = Object.freeze({
   terms: {
     lateToleranceMin: 10, // tolerância de atraso
     cancelNoticeHours: 2, // antecedência para cancelar ou remarcar
-    updatedAt: '2026-12-12', // data da última atualização dos termos
+    updatedAt: '2026-12-14', // data da última atualização dos termos
   },
 
   limits: {

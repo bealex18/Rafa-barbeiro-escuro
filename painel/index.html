@@ -30,7 +30,7 @@
           box.className = 'boot-error';
           box.setAttribute('role', 'alert');
           var p = document.createElement('p');
-          p.textContent = 'Não foi possível carregar a demonstração.';
+          p.textContent = 'Não foi possível carregar a página.';
           var again = document.createElement('button');
           again.type = 'button';
           again.className = 'btn btn--sm';
@@ -41,7 +41,9 @@
           reset.className = 'btn btn--sm';
           reset.textContent = 'Reiniciar demo';
           reset.onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
-          box.append(p, again, reset);
+          // No modo online (data-mode="online") não existe demo para reiniciar.
+          box.append(p, again);
+          if (document.documentElement.dataset.mode !== 'online') box.append(reset);
           document.body.prepend(box);
         }
         window.addEventListener('error', function () { if (!document.documentElement.dataset.ready) setTimeout(show, 0); });
@@ -50,11 +52,29 @@
     </script>
   </head>
   <body class="painel">
-    <!-- Login da demonstração -->
+    <!-- Login: PIN na demonstração; e-mail e senha (Supabase Auth) no modo online -->
     <section class="gate" id="gate" aria-labelledby="gate-title">
       <div class="gate__card">
         <p class="gate__brand" data-brand="name">Rafa Barbeiro</p>
         <h1 id="gate-title" class="gate__title">Minha agenda</h1>
+        <form class="gate__login" id="login-form" novalidate data-online-only hidden>
+          <div class="field">
+            <label for="login-email">E-mail</label>
+            <input class="input" id="login-email" type="email" autocomplete="username" inputmode="email" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Senha</label>
+            <input class="input" id="login-password" type="password" autocomplete="current-password" required />
+          </div>
+          <label class="keep">
+            <input type="checkbox" id="login-keep" />
+            <span>Manter conectado neste celular</span>
+          </label>
+          <p class="gate__error" id="login-error" role="alert"></p>
+          <button class="btn btn--primary btn--big btn--block" type="submit" id="login-submit">Entrar</button>
+          <p class="gate__note">Só o usuário do barbeiro, criado no Supabase, abre a agenda. Esqueceu a senha? Troque no painel do Supabase (veja SETUP.md).</p>
+        </form>
+        <div class="gate__demo" id="gate-demo" data-demo-only>
         <p class="gate__pin-hint">PIN da demonstração: <strong>1234</strong></p>
         <div class="gate__dots" id="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <p class="visually-hidden" id="pin-status" aria-live="polite"></p>
@@ -66,8 +86,14 @@
         </label>
         <button class="btn btn--primary btn--big btn--block" type="button" id="quick-enter">Entrar na demo (1 clique)</button>
         <p class="gate__note">Na demonstração, o botão "Painel do barbeiro" fica no topo do site. Na versão final ele some: salve este endereço nos favoritos ou use "Adicionar à tela inicial" no celular e o painel vira um ícone "Minha agenda".</p>
-        <p class="gate__note">Login de demonstração. Em produção, o acesso seria só seu, com senha.</p>
+        <p class="gate__note">Login de demonstração. Em produção, o acesso é só seu, com e-mail e senha.</p>
+        </div>
       </div>
+    </section>
+
+    <!-- Modo online: carregando a agenda / erro com "Tentar de novo" -->
+    <section class="gate" id="boot" aria-live="polite" hidden>
+      <div class="gate__card" id="boot-card"></div>
     </section>
 
     <!-- Painel -->
@@ -102,6 +128,7 @@
             <h2 id="agenda-title" class="panel-title" tabindex="-1">Agenda</h2>
             <span class="agenda__day" id="agenda-day"></span>
           </div>
+          <button class="agenda__new" type="button" id="agenda-new" hidden></button>
           <div class="day-row" id="day-tabs" role="group" aria-label="Dia"></div>
           <div class="agenda__filters">
             <div class="seg" id="barber-tabs" role="group" aria-label="Mostrar barbeiro"></div>
@@ -120,7 +147,7 @@
           </div>
           <!-- Celular: lista compacta de cartões no lugar da tabela -->
           <ol class="mlist" id="sched-list" aria-label="Agenda do dia" hidden></ol>
-          <p class="card__note">Toque num atendimento para concluir, marcar falta ou cancelar. Horários antes das 09:30 (horário simulado) não aceitam encaixe.</p>
+          <p class="card__note" id="agenda-note">Toque num atendimento para concluir, marcar falta, cancelar ou mandar recado no WhatsApp.</p>
         </section>
 
         <!-- Coluna da direita no computador; no celular, cada cartão entra na ordem da página -->
@@ -154,7 +181,7 @@
         <header class="values__head">
           <div class="values__heading">
             <h2 id="values-title" class="values__title">Valores do mês</h2>
-            <span class="tag tag--sim">Valores de exemplo da demo</span>
+            <span class="tag tag--sim" data-demo-only>Valores de exemplo da demo</span>
           </div>
           <button class="values__close" type="button" id="values-close" aria-label="Fechar"></button>
         </header>

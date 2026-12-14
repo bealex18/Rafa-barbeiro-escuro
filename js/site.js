@@ -8,6 +8,7 @@ import { resolveBranding } from './branding.js?v=9';
 import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref, applyMode } from './ui.js?v=9';
 import { mountGbaFooter } from './gba.js?v=9';
 import { setupBarberMotion } from './motion.js?v=9';
+import { clearClientToken, readClientToken, saveClientToken } from './clientAccess.js?v=9';
 import { bookingWindow, inBookingWindow, monthGrid, monthLabel, monthOf, windowMonths, MONTHS } from './availability.js?v=9';
 import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, pad2, barberNoticeText } from './utils.js?v=9';
 
@@ -37,48 +38,10 @@ const NOTES_MAX = CONFIG.notesMax;
 const PIN = CONFIG.clientPin;
 
 // ---------- Acesso do cliente ("Meus cortes") ----------
-// O aparelho guarda só um token aleatório (nunca a senha). "Lembrar neste aparelho" = localStorage;
-// sem lembrar, vale até fechar o navegador (sessionStorage). "Sair" apaga.
-const ME_KEY = 'barbeiro.cliente';
+// O aparelho guarda só um token aleatório (nunca a senha): ver js/clientAccess.js. "Sair" apaga.
 let me = null; // { token, client: { name, phone }, appointments, todayKey }
 
-function readToken() {
-  for (const s of [localStore(), safeSession()]) {
-    try {
-      const v = s?.getItem(ME_KEY);
-      if (v) return v;
-    } catch {
-      /* sem storage */
-    }
-  }
-  return '';
-}
-function saveToken(token, remember) {
-  clearToken();
-  try {
-    (remember ? localStore() : safeSession())?.setItem(ME_KEY, token);
-  } catch {
-    /* sem storage: vale só nesta página */
-  }
-}
-function clearToken() {
-  for (const s of [localStore(), safeSession()]) {
-    try {
-      s?.removeItem(ME_KEY);
-    } catch {
-      /* ignora */
-    }
-  }
-}
-function localStore() {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-async function loadMe(token = me?.token || readToken()) {
+async function loadMe(token = me?.token || readClientToken()) {
   if (!token) {
     me = null;
     return null;
@@ -86,7 +49,7 @@ async function loadMe(token = me?.token || readToken()) {
   const r = await store.clientHistory(token);
   if (r.ok) me = { token, client: r.client, appointments: r.appointments, todayKey: r.todayKey || store.todayKey };
   else if (r.reason === 'sessao') {
-    clearToken();
+    clearClientToken();
     me = null;
   }
   return me;
@@ -415,7 +378,7 @@ function renderStep1() {
         onclick: async () => {
           const r = await store.clientLogin(CONFIG.demo.sampleClientPhone, CONFIG.demo.sampleClientPin);
           if (!r.ok) return toast(r.message, 'error');
-          saveToken(r.token, false);
+          saveClientToken(r.token, false);
           await loadMe(r.token);
           renderMyCuts();
           state.lookup = formatPhone(me.client.phone);
@@ -423,7 +386,7 @@ function renderStep1() {
           state.phone = '';
           renderStep1();
         },
-      }, `Testar como cliente de exemplo (${CONFIG.demo.sampleClientPhone}, senha ${CONFIG.demo.sampleClientPin})`);
+      }, `Testar com ${CONFIG.demo.sampleClientPhone} (cliente de exemplo, senha ${CONFIG.demo.sampleClientPin})`);
 
   const recog = h(
     'div',
@@ -902,7 +865,7 @@ async function confirmBooking() {
   state.result = { ...r.appointment, notes: sanitizeNotes(state.notes, NOTES_MAX) };
   // O aparelho fica identificado: "Meus cortes" abre sem senha (lembrado só se marcou "Lembrar").
   if (r.token) {
-    saveToken(r.token, state.remember);
+    saveClientToken(r.token, state.remember);
     loadMe(r.token).then(renderMyCuts).catch(() => {});
   }
   goTo('done');
@@ -1010,7 +973,7 @@ function renderMyCutsLogin(box) {
         try {
           r = await store.clientLogin(phone.value, pin.value);
           if (r.ok) {
-            saveToken(r.token, remember.checked);
+            saveClientToken(r.token, remember.checked);
             await loadMe(r.token);
           }
         } catch {
@@ -1041,7 +1004,7 @@ function renderMyCutsLogin(box) {
 async function logoutClient() {
   const token = me?.token;
   me = null;
-  clearToken();
+  clearClientToken();
   renderMyCuts();
   try {
     if (token) await store.clientLogout(token);
@@ -1062,7 +1025,7 @@ function resetAndRender() {
     console.error(err);
   }
   me = null;
-  clearToken();
+  clearClientToken();
   renderPage();
   toast('Demo reiniciada.');
 }

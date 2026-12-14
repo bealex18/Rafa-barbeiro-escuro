@@ -981,34 +981,6 @@
   }
 }
 
-/* ---------- Carregando (modo online) ---------- */
-.loading-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--tap);
-  color: var(--gray-500);
-}
-.spinner {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 2.4s;
-  }
-}
-
 /* ---------- Passo 2: calendário do mês (30 dias corridos) ---------- */
 .cal {
   display: grid;
@@ -1045,6 +1017,14 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
+}
+/* Celular estreito: 7 dias com 44px cada (alvo de toque) usando um pouco da margem do modal. */
+@media (max-width: 400px) {
+  .cal__week,
+  .cal__grid {
+    gap: 4px 2px;
+    margin-inline: -6px;
+  }
 }
 .cal__week span {
   text-align: center;
@@ -1106,8 +1086,8 @@
   font-variant-numeric: tabular-nums;
 }
 .notes__count.is-full {
-  color: var(--red);
-  font-weight: 700;
+  color: var(--black);
+  font-weight: 800;
 }
 .pin-box__input {
   max-width: 200px;

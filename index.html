@@ -38,7 +38,9 @@
           reset.className = 'btn btn--sm';
           reset.textContent = 'Reiniciar demo';
           reset.onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
-          box.append(p, again, reset);
+          // No modo online (data-mode="online") não existe demo para reiniciar.
+          box.append(p, again);
+          if (document.documentElement.dataset.mode !== 'online') box.append(reset);
           document.body.prepend(box);
         }
         window.addEventListener('error', function () { if (!document.documentElement.dataset.ready) setTimeout(show, 0); });
