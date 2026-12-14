@@ -1,10 +1,10 @@
 // Página /termos/: modelo editável de Termos de Serviço com o nome da barbearia (?nome=)
 // e as regras de js/config.js (tolerância de atraso, antecedência, data).
 
-import { CONFIG, isOnline } from './config.js?v=9';
-import { resolveBranding } from './branding.js?v=9';
-import { applyBranding, mountDemoBanner, safeSession, siteBase, markReady, applyMode } from './ui.js?v=9';
-import { mountGbaFooter } from './gba.js?v=9';
+import { CONFIG, isOnline } from './config.js?v=10';
+import { resolveBranding } from './branding.js?v=10';
+import { applyBranding, mountDemoBanner, safeSession, siteBase, markReady, applyMode } from './ui.js?v=10';
+import { mountGbaFooter } from './gba.js?v=10';
 
 const branding = resolveBranding({ search: window.location.search, session: safeSession() });
 const base = siteBase();

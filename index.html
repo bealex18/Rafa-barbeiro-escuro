@@ -10,12 +10,12 @@
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/tokens.css?v=9" />
-    <link rel="stylesheet" href="css/base.css?v=9" />
-    <link rel="stylesheet" href="css/site.css?v=9" />
-    <link rel="stylesheet" href="css/escuro.css?v=9" />
-    <link rel="stylesheet" href="css/gba.css?v=9" />
-    <script type="module" src="js/site.js?v=9"></script>
+    <link rel="stylesheet" href="css/tokens.css?v=10" />
+    <link rel="stylesheet" href="css/base.css?v=10" />
+    <link rel="stylesheet" href="css/site.css?v=10" />
+    <link rel="stylesheet" href="css/escuro.css?v=10" />
+    <link rel="stylesheet" href="css/gba.css?v=10" />
+    <script type="module" src="js/site.js?v=10"></script>
     <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
     <script>
       (function () {
@@ -59,7 +59,7 @@
             <span class="topbar__name display" data-brand="name">Rafa Barbeiro</span>
           </span>
         </a>
-        <a class="btn btn--ghost topbar__mine" href="#meus-cortes">Meus cortes</a>
+        <button class="btn btn--ghost topbar__mine" type="button" data-mycuts>Meus cortes</button>
         <button class="btn btn--primary topbar__cta" type="button" data-book>Agendar</button>
       </div>
     </header>
@@ -84,7 +84,7 @@
               </div>
             </div>
 
-            <p class="hero__mine"><a href="#meus-cortes">Já marcou? Veja seus horários em <strong>Meus cortes</strong></a></p>
+            <p class="hero__mine"><button class="linklike hero__mine-btn" type="button" data-mycuts>Já marcou? Veja seus horários em <strong>Meus cortes</strong></button></p>
 
             <ol class="howto" aria-label="Como funciona">
               <li><strong>1.</strong> Escolhe o serviço</li>
@@ -159,19 +159,6 @@
               <span class="quote__who">Renata · Mooca, SP <em>(exemplo)</em></span>
             </li>
           </ul>
-        </div>
-      </section>
-
-      <!-- Meus cortes: próximos e anteriores, com WhatsApp + senha (js/site.js) -->
-      <section class="section mycuts" id="meus-cortes" aria-labelledby="mycuts-title">
-        <div class="wrap mycuts__wrap">
-          <div class="section__head">
-            <h2 id="mycuts-title" class="section__title display">Meus cortes</h2>
-          </div>
-          <p class="mycuts__lead">Veja seus horários marcados e o que você já fez. Entre com o WhatsApp e a senha criada no primeiro agendamento.</p>
-          <div class="mycuts__box" id="my-cuts" aria-live="polite">
-            <p class="loading-line" role="status"><span class="spinner" aria-hidden="true"></span>Carregando…</p>
-          </div>
         </div>
       </section>
 
@@ -251,6 +238,22 @@
         <div class="booking__body" id="booking-body"></div>
         <footer class="booking__foot" id="booking-foot"></footer>
       </form>
+    </dialog>
+
+    <!-- Meus cortes: janela aberta pelos botões "Meus cortes". Entra com WhatsApp + senha e mostra próximos e anteriores (js/site.js). -->
+    <dialog class="booking mycuts-dlg" id="mycuts" aria-labelledby="mycuts-title">
+      <div class="booking__form">
+        <header class="booking__head">
+          <div>
+            <h2 id="mycuts-title" class="booking__title">Meus cortes</h2>
+            <p class="mycuts-dlg__lead">Entre com seu WhatsApp e a senha criada no primeiro agendamento para ver seus horários e o histórico.</p>
+          </div>
+          <button class="booking__close" type="button" data-close aria-label="Fechar"></button>
+        </header>
+        <div class="booking__body" id="my-cuts" aria-live="polite">
+          <p class="loading-line" role="status"><span class="spinner" aria-hidden="true"></span>Carregando…</p>
+        </div>
+      </div>
     </dialog>
 
     <noscript><p class="noscript">Ative o JavaScript para agendar.</p></noscript>
