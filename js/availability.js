@@ -2,8 +2,8 @@
 // Regras: grade de 30 min, expediente, almoço/bloqueios, agendamentos ativos
 // e duração INTEGRAL dos serviços somados (bloqueia todo horário que o intervalo sobrepõe).
 
-import { CONFIG, ACTIVE_STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=8';
-import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js?v=8';
+import { CONFIG, ACTIVE_STATUSES, normalizeServiceIds, servicesSummary } from './config.js?v=9';
+import { addDays, dateKey, timeToMin, minToTime, weekdayOf } from './utils.js?v=9';
 
 export function isOpenDay(key, config = CONFIG) {
   return config.hours.openDays.includes(weekdayOf(key));
@@ -215,4 +215,63 @@ export function nextFreeSlots({ count = 3, serviceIds = ['corte'], appointments 
     }
   }
   return out;
+}
+
+// ---------- Janela de agendamento (30 dias corridos, contando hoje) ----------
+export function bookingWindow(todayKey, config = CONFIG) {
+  const days = Math.max(1, Number(config.bookingWindowDays) || 30);
+  return { first: todayKey, last: addDays(todayKey, days - 1) };
+}
+
+export function inBookingWindow(key, todayKey, config = CONFIG) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(key))) return false;
+  const { first, last } = bookingWindow(todayKey, config);
+  return key >= first && key <= last;
+}
+
+// Dias ABERTOS dentro da janela (o que o site oferece e as abas do painel mostram).
+export function bookingDays(todayKey, config = CONFIG) {
+  const { first, last } = bookingWindow(todayKey, config);
+  const out = [];
+  for (let key = first; key <= last; key = addDays(key, 1)) if (isOpenDay(key, config)) out.push(key);
+  return out;
+}
+
+// ---------- Calendário em grade, por mês ----------
+export const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+// "AAAA-MM" de uma data, e o mês seguinte/anterior (vira o ano em dezembro/janeiro).
+export const monthOf = (key) => String(key).slice(0, 7);
+export function addMonths(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const idx = y * 12 + (m - 1) + n;
+  return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`;
+}
+export function monthLabel(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return `${MONTHS[m - 1]} de ${y}`;
+}
+
+// Meses que a janela atravessa, em ordem (1 ou 2; 3 se a janela for maior que um mês).
+export function windowMonths(todayKey, config = CONFIG) {
+  const { first, last } = bookingWindow(todayKey, config);
+  const out = [];
+  for (let ym = monthOf(first); ym <= monthOf(last); ym = addMonths(ym, 1)) out.push(ym);
+  return out;
+}
+
+// Semanas do mês (domingo a sábado): cada célula é 'AAAA-MM-DD' ou null (fora do mês).
+export function monthGrid(ym) {
+  const first = `${ym}-01`;
+  const weeks = [];
+  let week = new Array(weekdayOf(first)).fill(null);
+  for (let key = first; monthOf(key) === ym; key = addDays(key, 1)) {
+    week.push(key);
+    if (week.length === 7) {
+      weeks.push(week);
+      week = [];
+    }
+  }
+  if (week.length) weeks.push([...week, ...new Array(7 - week.length).fill(null)]);
+  return weeks;
 }

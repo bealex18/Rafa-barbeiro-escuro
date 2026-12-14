@@ -12,7 +12,7 @@ const days = (store) => store.getOpenDays(7);
 let phoneN = 0;
 const fromSite = (store, dateKey, extra = {}) => {
   const time = store.getAvailableSlots({ dateKey, serviceIds: ['corte'], barberId: extra.barberId || 'rafa' })[0].time;
-  const r = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey, time, clientName: `Cliente ${++phoneN}`, phone: `2198888${String(1000 + phoneN).slice(-4)}`, source: 'site', acceptTerms: true, ...extra });
+  const r = store.createAppointment({ serviceIds: ['corte'], barberId: 'rafa', dateKey, time, clientName: `Cliente ${++phoneN}`, phone: `2198888${String(1000 + phoneN).slice(-4)}`, source: 'site', pin: '1234', acceptTerms: true, ...extra });
   assert.equal(r.ok, true, r.message);
   return r.appointment;
 };
@@ -34,9 +34,9 @@ test('agendamento do site cria contagem no dia certo, para o barbeiro certo', ()
 
 test('vários barbeiros: cada aba de barbeiro conta os seus', () => {
   const list = [
-    { id: '1', source: 'site', seenByBarber: false, status: 'marcado', barberId: 'a', dateKey: '2026-12-15' },
-    { id: '2', source: 'site', seenByBarber: false, status: 'marcado', barberId: 'b', dateKey: '2026-12-15' },
-    { id: '3', source: 'site', seenByBarber: false, status: 'marcado', barberId: 'b', dateKey: '2026-12-16' },
+    { id: '1', source: 'site', pin: '1234', seenByBarber: false, status: 'marcado', barberId: 'a', dateKey: '2026-12-15' },
+    { id: '2', source: 'site', pin: '1234', seenByBarber: false, status: 'marcado', barberId: 'b', dateKey: '2026-12-15' },
+    { id: '3', source: 'site', pin: '1234', seenByBarber: false, status: 'marcado', barberId: 'b', dateKey: '2026-12-16' },
   ];
   assert.deepEqual(unseenCountByDay(list, 'a'), { '2026-12-15': 1 });
   assert.deepEqual(unseenCountByDay(list, 'b'), { '2026-12-15': 1, '2026-12-16': 1 });
@@ -130,7 +130,7 @@ test('mais de 9 mostra "9+"', () => {
 });
 
 test('migração de dados antigos não cria bolinhas', () => {
-  assert.equal(CONFIG.demo.schemaVersion, 5);
+  assert.equal(CONFIG.demo.schemaVersion, 6);
   const seed = mk();
   const tue = days(seed)[1];
   fromSite(seed, tue);
@@ -143,7 +143,7 @@ test('migração de dados antigos não cria bolinhas', () => {
   assert.equal(store.getAppointments().length, old.appointments.length);
   assert.ok(store.getAppointments().every((a) => a.seenByBarber === true));
   assert.deepEqual(unseenCountByDay(store.getAppointments()), {});
-  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).schemaVersion, 5);
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).schemaVersion, 6);
 });
 
 test('cenário inicial e "Reiniciar demo" começam sem bolinhas', () => {

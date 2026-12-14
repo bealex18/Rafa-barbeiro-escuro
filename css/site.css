@@ -980,3 +980,132 @@
     width: auto;
   }
 }
+
+/* ---------- Passo 2: calendário do mês (30 dias corridos) ---------- */
+.cal {
+  display: grid;
+  gap: var(--s2);
+}
+.cal__nav {
+  display: grid;
+  grid-template-columns: var(--tap) 1fr var(--tap);
+  align-items: center;
+  gap: var(--s2);
+}
+.cal__title {
+  text-align: center;
+  font-weight: 800;
+  font-size: 17px;
+}
+.cal__arrow {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 1.5px solid var(--gray-300);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--black);
+  cursor: pointer;
+}
+.cal__arrow:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.cal__week,
+.cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+/* Celular estreito: 7 dias com 44px cada (alvo de toque) usando um pouco da margem do modal. */
+@media (max-width: 400px) {
+  .cal__week,
+  .cal__grid {
+    gap: 4px 2px;
+    margin-inline: -6px;
+  }
+}
+.cal__week span {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gray-500);
+}
+.cal__day {
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  border: 1.5px solid var(--gray-300);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--black);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.cal__day.is-today {
+  border-color: var(--black);
+}
+.cal__day:disabled {
+  border-color: transparent;
+  background: var(--gray-100);
+  color: var(--gray-500);
+  opacity: 0.55;
+  font-weight: 500;
+  cursor: not-allowed;
+}
+.cal__day.is-full span {
+  text-decoration: line-through;
+}
+.cal__day[aria-pressed='true'] {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+}
+.cal__legend {
+  font-size: 13px;
+  color: var(--gray-500);
+}
+
+/* ---------- Passo 3: observações e senha ---------- */
+.notes__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.notes__input {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.4;
+  font: inherit;
+}
+.notes__count {
+  font-variant-numeric: tabular-nums;
+}
+.notes__count.is-full {
+  color: var(--black);
+  font-weight: 800;
+}
+.pin-box__input {
+  max-width: 200px;
+  letter-spacing: 0.3em;
+  font-size: 20px;
+}
+.pin-box__ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: var(--s2) var(--s3);
+  background: var(--gray-100);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.done__notes {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}

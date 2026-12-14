@@ -1,0 +1,7 @@
+# Vercel: estes arquivos ficam no repositório, mas não vão para o site publicado
+# (o mesmo que os redirects 404 do netlify.toml). O vercel.json redireciona
+# esses caminhos para /404.html como segunda proteção.
+/tests
+/docs
+/supabase
+/SETUP.md

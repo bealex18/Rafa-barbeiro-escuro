@@ -1,10 +1,10 @@
 // Peças de interface compartilhadas (DOM): criação de elementos, ícones,
 // barra de demonstração, toasts e sincronização entre páginas.
 
-import { CONFIG } from './config.js?v=8';
-import { salesWhatsappUrl } from './utils.js?v=8';
-import { withBranding } from './branding.js?v=8';
-import { STORAGE_KEY } from './store.js?v=8';
+import { CONFIG } from './config.js?v=9';
+import { salesWhatsappUrl } from './utils.js?v=9';
+import { withBranding } from './branding.js?v=9';
+import { STORAGE_KEY } from './store.js?v=9';
 
 // h('div', { class: 'x', onclick: fn }, 'texto', filho) — texto sempre como textContent.
 export function h(tag, attrs = {}, ...children) {
@@ -177,6 +177,13 @@ export function applyBranding(branding, config = CONFIG) {
   document.title = document.title.replace(config.shop.name, branding.name);
 }
 
+// Modo online x demo: esconde o que é só da demonstração ([data-demo-only]) ou só do online ([data-online-only]).
+export function applyMode(online) {
+  document.documentElement.dataset.mode = online ? 'online' : 'demo';
+  for (const el of document.querySelectorAll('[data-demo-only]')) el.hidden = online;
+  for (const el of document.querySelectorAll('[data-online-only]')) el.hidden = !online;
+}
+
 // Base do site ('/' no Netlify; funciona também se publicado numa subpasta).
 export function siteBase() {
   const p = window.location.pathname;
@@ -188,8 +195,8 @@ export function siteBase() {
 }
 
 // Render protegido: se uma seção falhar, ela mostra um aviso curto com "Reiniciar demo"
-// e o resto da página continua funcionando. Nunca fica em "Carregando…" para sempre.
-export function safeRender(target, fn, onReset) {
+// (no modo online, "Tentar de novo") e o resto da página continua funcionando. Nunca fica em "Carregando…" para sempre.
+export function safeRender(target, fn, onReset, label = 'Reiniciar demo') {
   try {
     fn();
     return true;
@@ -201,7 +208,7 @@ export function safeRender(target, fn, onReset) {
         'div',
         { class: 'load-error', role: 'alert' },
         h('p', { text: 'Não foi possível carregar.' }),
-        onReset ? h('button', { class: 'btn btn--sm', type: 'button', onclick: onReset }, 'Reiniciar demo') : null,
+        onReset ? h('button', { class: 'btn btn--sm', type: 'button', onclick: onReset }, label) : null,
       );
       if (box.tagName === 'UL' || box.tagName === 'OL') box.replaceChildren(h('li', {}, msg));
       else if (box.tagName === 'TABLE') box.replaceChildren(h('tbody', {}, h('tr', {}, h('td', {}, msg))));

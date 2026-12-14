@@ -1,25 +1,29 @@
-// Site do cliente (/): seções, prévia de horários e agendamento em 3 passos.
+// Site do cliente (/): seções, prévia de horários, agendamento em 3 passos, "Meus cortes" e "Como chegar".
+// Modo demo (sem Supabase no config.js): dados só no aparelho, horário simulado, "Reiniciar demo".
+// Modo online: agenda real no banco, data e hora reais (America/Sao_Paulo), sem nada fictício de demo.
 
-import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=8';
-import { LocalDataStore } from './store.js?v=8';
-import { resolveBranding } from './branding.js?v=8';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref } from './ui.js?v=8';
-import { mountGbaFooter } from './gba.js?v=8';
-import { setupBarberMotion } from './motion.js?v=8';
-import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin } from './utils.js?v=8';
+import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=9';
+import { ONLINE, openStore } from './dataSource.js?v=9';
+import { resolveBranding } from './branding.js?v=9';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref, applyMode } from './ui.js?v=9';
+import { mountGbaFooter } from './gba.js?v=9';
+import { setupBarberMotion } from './motion.js?v=9';
+import { clearClientToken, readClientToken, saveClientToken } from './clientAccess.js?v=9';
+import { bookingWindow, inBookingWindow, monthGrid, monthLabel, monthOf, windowMonths, MONTHS } from './availability.js?v=9';
+import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, pad2, barberNoticeText } from './utils.js?v=9';
 
-const store = new LocalDataStore();
 const branding = resolveBranding({ search: window.location.search, session: safeSession() });
 const base = siteBase();
+let store = null; // abre em init(): LocalDataStore (demo) ou ApiDataStore (online)
 
 applyBranding(branding);
+applyMode(ONLINE);
 // A logo é do Rafa: com outro nome (?nome=), mostra o espaço "Sua logo" no lugar.
 if (branding.custom.nome) {
   document.querySelectorAll('[data-brand-logo]').forEach((el) => (el.hidden = true));
   document.querySelectorAll('[data-brand-placeholder]').forEach((el) => (el.hidden = false));
 }
-mountDemoBanner({ current: 'site', branding, base, onReset: () => resetAndRender() });
-if (!store.persistent) toast('Este navegador não deixou salvar dados: a demo funciona, mas reinicia ao recarregar.', 'error', 6000);
+if (!ONLINE) mountDemoBanner({ current: 'site', branding, base, onReset: () => resetAndRender() });
 
 const $ = (sel) => document.querySelector(sel);
 // replaceChildren escreveria "null" como texto: filtra os vazios.
@@ -30,6 +34,30 @@ const SOLO = CONFIG.barbers.length === 1;
 const solo = CONFIG.barbers[0];
 const dayLabel = (key) => `${relativeDayLabel(key, store.todayKey)}, ${shortDate(key)}`;
 const endTime = (time, duration) => minToTime(timeToMin(time) + duration);
+const NOTES_MAX = CONFIG.notesMax;
+const PIN = CONFIG.clientPin;
+
+// ---------- Acesso do cliente ("Meus cortes") ----------
+// O aparelho guarda só um token aleatório (nunca a senha): ver js/clientAccess.js. "Sair" apaga.
+let me = null; // { token, client: { name, phone }, appointments, todayKey }
+
+async function loadMe(token = me?.token || readClientToken()) {
+  if (!token) {
+    me = null;
+    return null;
+  }
+  const r = await store.clientHistory(token);
+  if (r.ok) me = { token, client: r.client, appointments: r.appointments, todayKey: r.todayKey || store.todayKey };
+  else if (r.reason === 'sessao') {
+    clearClientToken();
+    me = null;
+  }
+  return me;
+}
+
+function lastAttended(list) {
+  return [...(list || [])].filter((a) => a.status === 'atendido').sort((a, b) => (a.dateKey + a.time < b.dateKey + b.time ? 1 : -1))[0] || null;
+}
 
 // ---------- Seções estáticas a partir da configuração ----------
 function renderServices() {
@@ -80,18 +108,62 @@ function renderTeam() {
   img.alt = b.photoAlt;
 }
 
+const shopAddress = () => (branding.custom.bairro ? `${branding.neighborhood} · seu endereço aqui` : CONFIG.shop.address);
+
 function renderFooter() {
-  $('#footer-address').textContent = branding.custom.bairro ? `${branding.neighborhood} · seu endereço aqui` : CONFIG.shop.address;
+  $('#footer-address').textContent = shopAddress();
   $('#footer-address-note').textContent = CONFIG.shop.addressNote;
   const wa = $('#footer-wa');
-  wa.href = waShareUrl(`Olá, ${branding.name}! Quero marcar um horário.`);
-  wa.replaceChildren(icon('whatsapp', 20), `${CONFIG.shop.whatsappDisplay} (fictício)`);
+  const number = String(solo.whatsapp || '').replace(/\D/g, '');
+  const text = `Olá, ${branding.name}! Quero marcar um horário.`;
+  wa.href = number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : waShareUrl(text);
+  wa.replaceChildren(icon('whatsapp', 20), ONLINE ? CONFIG.shop.whatsappDisplay : `${CONFIG.shop.whatsappDisplay} (fictício)`);
+}
+
+// ---------- Como chegar: mapa + botões ----------
+function renderMap() {
+  const links = mapLinks({ address: CONFIG.shop.address, lat: CONFIG.shop.lat, lng: CONFIG.shop.lng });
+  $('#map-address').textContent = shopAddress();
+  $('#map-note').textContent = CONFIG.shop.addressNote;
+  const frame = $('#map-frame');
+  if (frame.getAttribute('src') !== links.embed) frame.setAttribute('src', links.embed);
+  frame.title = `Mapa: ${CONFIG.shop.address}`;
+  const go = (href, label, extra = {}) =>
+    h('a', { class: 'btn btn--block route__btn', href, target: '_blank', rel: 'noopener noreferrer', ...extra }, h('span', { text: label }), icon('arrow', 18));
+  $('#route-list').replaceChildren(
+    h('li', {}, go(links.google, 'Google Maps')),
+    h('li', {}, go(links.waze, 'Waze')),
+    h('li', {}, go(links.apple, 'Mapas do iPhone')),
+    h('li', {}, go(links.uber, 'Uber')),
+    // 99: sem link público que abra o app com o destino. Copia o endereço e abre o site da 99.
+    h('li', {}, go(links.ninetyNine, '99', { onclick: () => copyAddress(CONFIG.shop.address), 'aria-label': '99: copia o endereço e abre a 99' })),
+  );
+}
+
+async function copyAddress(text) {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    const area = h('textarea', { class: 'visually-hidden', readonly: true });
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    area.remove();
+  }
+  toast(ok ? 'Endereço copiado, cole no destino' : `Copie o endereço: ${text}`, ok ? 'info' : 'error', 5000);
 }
 
 // ---------- Prévia: 3 próximos horários livres ----------
 function nextSlots(count = 3) {
   const out = [];
-  for (const key of store.getOpenDays()) {
+  for (const key of store.getBookingDays()) {
     for (const s of store.getAvailableSlots({ dateKey: key, serviceIds: ['corte'], barberId: 'any' })) {
       out.push({ ...s, dateKey: key });
       if (out.length >= count) return out;
@@ -114,15 +186,23 @@ function renderHeroSlots() {
         {
           class: 'slot-chip',
           type: 'button',
-          'aria-label': `${relativeDayLabel(s.dateKey, store.todayKey)} às ${s.time}${SOLO ? '' : ` com ${barberName(s.barberId)}`}. Agendar corte.`,
+          'aria-label': `${relativeDayLabel(s.dateKey, store.todayKey)}, ${shortDate(s.dateKey)}, às ${s.time}${SOLO ? '' : ` com ${barberName(s.barberId)}`}. Agendar corte.`,
           onclick: () => openBooking({ services: ['corte'], barberId: s.barberId, dateKey: s.dateKey, time: s.time }),
         },
         h('span', { class: 'slot-chip__day', text: relativeDayLabel(s.dateKey, store.todayKey) }),
         h('span', { class: 'slot-chip__time', text: s.time }),
-        h('span', { class: 'slot-chip__who', text: SOLO ? 'livre' : `com ${barberName(s.barberId)}` }),
+        h('span', { class: 'slot-chip__who', text: SOLO ? shortDate(s.dateKey) : `com ${barberName(s.barberId)}` }),
       ),
     ),
   );
+}
+
+// Carregando / erro com "Tentar de novo" (modo online: sem internet, banco fora do ar).
+function loadingBox(text) {
+  return h('p', { class: 'loading-line', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), text);
+}
+function errorBox(text, retry) {
+  return h('div', { class: 'load-error', role: 'alert' }, h('p', { text }), h('button', { class: 'btn btn--sm', type: 'button', onclick: retry }, 'Tentar de novo'));
 }
 
 // ---------- Agendamento ----------
@@ -134,27 +214,37 @@ let state = null;
 function initialState(preset = {}) {
   return {
     step: 1, // sempre começa pelo WhatsApp (obrigatório); dia e horário escolhidos antes ficam guardados
-    lookup: '',
-    recognized: null,
+    lookup: me?.client?.phone ? formatPhone(me.client.phone) : '',
     repeating: false,
     services: normalizeServiceIds(preset.services, CONFIG) || ['corte'],
     barberId: SOLO ? solo.id : preset.barberId || 'any',
     dateKey: preset.dateKey || null,
     time: preset.time || null,
-    name: '',
+    month: preset.dateKey ? monthOf(preset.dateKey) : null,
+    name: me?.client?.name || '',
     phone: '',
     phoneTouched: false,
+    notes: '',
+    pin: '',
+    remember: false,
     acceptTerms: false,
     consentWhatsapp: false,
     errors: {},
+    busy: false,
     result: null,
   };
 }
 
 function openBooking(preset) {
   state = initialState(preset);
-  render();
   if (!dialog.open) dialog.showModal();
+  if (!store) {
+    fill(body, loadingBox('Carregando a agenda…'));
+    foot.replaceChildren();
+    ready.then(() => render()).catch(() => fill(body, errorBox('Não deu para carregar a agenda.', () => (init(), openBooking(preset)))));
+    return;
+  }
+  render();
   body.scrollTop = 0;
 }
 
@@ -176,22 +266,40 @@ function goTo(step) {
 // Passo 1 só avança com WhatsApp válido e ao menos 1 serviço.
 const step1Ready = () => Boolean(normalizePhone(state.lookup)) && state.services.length > 0;
 
-function primaryAction() {
+async function primaryAction() {
+  if (!state || state.busy) return;
   if (state.step === 1) {
     if (step1Ready()) {
       if (!state.phone) state.phone = formatPhone(state.lookup);
-      goTo(2);
+      await toStep2();
     } else {
       state.phoneTouched = true;
       body.querySelector('#lookup')?.dispatchEvent(new Event('blur'));
       body.querySelector('#lookup')?.focus();
     }
-  }
-  else if (state.step === 2) {
+  } else if (state.step === 2) {
     ensureSelection();
     if (state.time) goTo(3);
-  } else if (state.step === 3) confirmBooking();
+  } else if (state.step === 3) await confirmBooking();
   else dialog.close();
+}
+
+// Online: atualiza os horários ocupados antes de mostrar o calendário.
+async function toStep2() {
+  if (store.mode === 'online') {
+    state.busy = true;
+    fill(body, loadingBox('Buscando horários livres…'));
+    try {
+      await store.refresh();
+    } catch {
+      state.busy = false;
+      fill(body, errorBox('Não deu para buscar os horários. Confira a internet.', () => toStep2()));
+      footButtons(backBtn(1), h('span'));
+      return;
+    }
+    state.busy = false;
+  }
+  goTo(2);
 }
 
 function render() {
@@ -231,7 +339,11 @@ function phoneError() {
   return '';
 }
 
-// Passo 1: WhatsApp (obrigatório, também reconhece quem já veio) + serviço + barbeiro
+// O aparelho está identificado (entrou em "Meus cortes" ou acabou de marcar) com este WhatsApp?
+const identifiedFor = (phone) => Boolean(me && normalizePhone(phone) && normalizePhone(phone) === me.client.phone);
+
+// Passo 1: WhatsApp (obrigatório) + serviço. O "Bem-vindo de volta" só aparece para quem já
+// está identificado com senha: só o número não mostra nada de ninguém.
 function renderStep1() {
   const result = h('div', { class: 'recog__result', 'aria-live': 'polite' });
   const error = h('p', { class: 'field-error', id: 'err-lookup', 'aria-live': 'polite' });
@@ -257,17 +369,24 @@ function renderStep1() {
       updateGate();
     },
   });
-  const sample = h('button', {
-    class: 'linklike',
-    type: 'button',
-    onclick: () => {
-      input.value = CONFIG.demo.sampleClientPhone;
-      state.lookup = input.value;
-      state.phone = '';
-      updateRecognition(result);
-      updateGate();
-    },
-  }, `Testar com ${CONFIG.demo.sampleClientPhone} (cliente de exemplo)`);
+  // Demo: entra como o cliente de exemplo (WhatsApp e senha da demo) para ver o "Bem-vindo de volta".
+  const sample = ONLINE
+    ? null
+    : h('button', {
+        class: 'linklike',
+        type: 'button',
+        onclick: async () => {
+          const r = await store.clientLogin(CONFIG.demo.sampleClientPhone, CONFIG.demo.sampleClientPin);
+          if (!r.ok) return toast(r.message, 'error');
+          saveClientToken(r.token, false);
+          await loadMe(r.token);
+          renderMyCuts();
+          state.lookup = formatPhone(me.client.phone);
+          state.name = me.client.name;
+          state.phone = '';
+          renderStep1();
+        },
+      }, `Testar com ${CONFIG.demo.sampleClientPhone} (cliente de exemplo, senha ${CONFIG.demo.sampleClientPin})`);
 
   const recog = h(
     'div',
@@ -278,7 +397,7 @@ function renderStep1() {
       h('label', { for: 'lookup' }, 'Seu WhatsApp ', h('span', { class: 'req', 'aria-hidden': 'true', text: '*' })),
       input,
       error,
-      h('small', { id: 'lookup-help', text: 'Com DDD. Se você já cortou aqui, a gente lembra do seu último serviço. Na demo, os dados ficam só neste aparelho.' }),
+      h('small', { id: 'lookup-help', text: ONLINE ? 'Com DDD. É por ele que o barbeiro fala com você.' : 'Com DDD. Na demo, os dados ficam só neste aparelho.' }),
     ),
     sample,
     result,
@@ -362,26 +481,25 @@ function choice(name, value, checked, content, onchange, withPhoto = false) {
 }
 
 function updateRecognition(box) {
-  const phone = normalizePhone(state.lookup);
-  state.recognized = phone ? store.findClientByPhone(phone) : null;
-  if (!state.lookup.trim()) return box.replaceChildren();
-  if (!phone) return box.replaceChildren();
-  const c = state.recognized;
-  if (!c) return box.replaceChildren(h('p', { class: 'recog__hint', text: 'Número novo por aqui. Sem problema: é só escolher abaixo.' }));
-  if (!c.lastServices) {
-    return box.replaceChildren(h('div', { class: 'welcome' }, h('p', { class: 'welcome__title', text: `Bem-vindo de volta, ${firstName(c.name)}!` })));
+  if (!identifiedFor(state.lookup)) {
+    if (me && normalizePhone(state.lookup)) return box.replaceChildren(h('p', { class: 'recog__hint', text: 'Outro número? Tudo bem: é só seguir.' }));
+    return box.replaceChildren(normalizePhone(state.lookup) ? h('p', { class: 'recog__hint', text: 'Já marcou antes? Na hora de confirmar, use a mesma senha.' }) : null);
   }
+  const first = firstName(me.client.name);
+  const last = lastAttended(me.appointments);
+  if (!last) return box.replaceChildren(h('div', { class: 'welcome' }, h('p', { class: 'welcome__title', text: `Bem-vindo de volta, ${first}!` })));
+  const label = servicesSummary(last.services).label;
   box.replaceChildren(
     h(
       'div',
       { class: 'welcome' },
-      h('p', { class: 'welcome__title', text: `Bem-vindo de volta, ${firstName(c.name)}!` }),
-      h('p', { text: `Seu último serviço foi ${c.lastService} com ${c.lastBarber}. Quer repetir?` }),
+      h('p', { class: 'welcome__title', text: `Bem-vindo de volta, ${first}!` }),
+      h('p', { text: `Seu último serviço foi ${label}${SOLO ? '' : ` com ${barberName(solo.id)}`}. Quer repetir?` }),
       h(
         'div',
         { class: 'welcome__actions' },
-        h('button', { class: 'btn btn--primary btn--sm', type: 'button', onclick: () => repeatLast(c) }, `Repetir ${c.lastService}`),
-        h('button', { class: 'btn btn--sm', type: 'button', onclick: () => box.replaceChildren(h('p', { class: 'recog__hint', text: `Beleza, ${firstName(c.name)}. Escolha abaixo.` })) }, 'Escolher outro'),
+        h('button', { class: 'btn btn--primary btn--sm', type: 'button', onclick: () => repeatLast(last.services) }, `Repetir ${label}`),
+        h('button', { class: 'btn btn--sm', type: 'button', onclick: () => box.replaceChildren(h('p', { class: 'recog__hint', text: `Beleza, ${first}. Escolha abaixo.` })) }, 'Escolher outro'),
       ),
     ),
   );
@@ -391,32 +509,99 @@ function firstName(name) {
   return String(name).split(' ')[0];
 }
 
-function repeatLast(c) {
-  state.services = normalizeServiceIds(c.lastServices) || ['corte'];
-  state.barberId = c.lastBarberId; // sugerido; dá para trocar no passo 2
+function repeatLast(services) {
+  state.services = normalizeServiceIds(services) || ['corte'];
   state.repeating = true;
   state.dateKey = null;
   state.time = null;
-  state.name = c.name;
-  state.phone = formatPhone(c.phone);
-  goTo(2); // a disponibilidade é recalculada ao montar o passo 2
+  state.name = me.client.name;
+  state.phone = formatPhone(me.client.phone);
+  toStep2(); // a disponibilidade é recalculada ao montar o passo 2
 }
 
 // Garante dia e horário válidos (recalcula sempre a partir do DataStore).
 function ensureSelection() {
-  const days = store.getOpenDays();
+  const days = store.getBookingDays();
   const slotsOf = (key) => store.getAvailableSlots({ dateKey: key, serviceIds: state.services, barberId: state.barberId });
   if (!state.dateKey || !days.includes(state.dateKey) || !slotsOf(state.dateKey).length) {
     state.dateKey = days.find((k) => slotsOf(k).length) || days[0];
     state.time = null;
+    state.month = null;
   }
-  const slots = slotsOf(state.dateKey);
+  const slots = state.dateKey ? slotsOf(state.dateKey) : [];
   if (!slots.some((s) => s.time === state.time)) state.time = slots[0]?.time ?? null;
   state.slotBarberId = slots.find((s) => s.time === state.time)?.barberId ?? null;
   return { days, slots, slotsOf };
 }
 
-// Passo 2: dia relativo + horário
+// Calendário em grade, por mês: só os 30 dias corridos a partir de hoje.
+// Fechado, lotado ou fora da janela = desativado.
+const WEEK_HEAD = [['D', 'Domingo'], ['S', 'Segunda'], ['T', 'Terça'], ['Q', 'Quarta'], ['Q', 'Quinta'], ['S', 'Sexta'], ['S', 'Sábado']];
+function calendar(days, slotsOf) {
+  const today = store.todayKey;
+  const months = windowMonths(today);
+  if (!state.month || !months.includes(state.month)) state.month = monthOf(state.dateKey || today);
+  const idx = months.indexOf(state.month);
+  const openSet = new Set(days);
+  const goMonth = (n) => {
+    state.month = months[idx + n];
+    render();
+    body.querySelector('.cal__nav [data-dir="' + (n > 0 ? 'next' : 'prev') + '"]')?.focus();
+  };
+  const m = Number(state.month.slice(5, 7));
+  const head = h(
+    'div',
+    { class: 'cal__nav' },
+    h('button', { class: 'cal__arrow', type: 'button', 'data-dir': 'prev', disabled: idx <= 0, 'aria-label': idx > 0 ? `Mês anterior, ${monthLabel(months[idx - 1])}` : 'Mês anterior', onclick: () => goMonth(-1) }, icon('back', 20)),
+    h('p', { class: 'cal__title', 'aria-live': 'polite', text: monthLabel(state.month) }),
+    h('button', { class: 'cal__arrow', type: 'button', 'data-dir': 'next', disabled: idx >= months.length - 1, 'aria-label': idx < months.length - 1 ? `Próximo mês, ${monthLabel(months[idx + 1])}` : 'Próximo mês', onclick: () => goMonth(1) }, icon('arrow', 20)),
+  );
+  const cells = [];
+  for (const week of monthGrid(state.month)) {
+    for (const key of week) {
+      if (!key) {
+        cells.push(h('span', { class: 'cal__blank', 'aria-hidden': 'true' }));
+        continue;
+      }
+      const d = Number(key.slice(8));
+      const inWindow = inBookingWindow(key, today);
+      const open = openSet.has(key);
+      const n = open ? slotsOf(key).length : 0;
+      const status = !inWindow ? (key < today ? 'já passou' : 'ainda não abriu') : !open ? 'fechado' : n ? `${n} ${n === 1 ? 'horário livre' : 'horários livres'}` : 'lotado';
+      cells.push(
+        h(
+          'button',
+          {
+            class: `cal__day${key === today ? ' is-today' : ''}${inWindow && open && !n ? ' is-full' : ''}`,
+            type: 'button',
+            disabled: !n,
+            'aria-pressed': String(state.dateKey === key),
+            'aria-label': `${WEEKDAYS[parseDateKey(key).getDay()]}, ${d} de ${MONTHS[m - 1].toLowerCase()}${key === today ? ', hoje' : ''}: ${status}`,
+            onclick: () => {
+              state.dateKey = key;
+              state.time = null;
+              render();
+              body.querySelector('.time-grid')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            },
+          },
+          h('span', { text: String(d) }),
+        ),
+      );
+    }
+  }
+  const { last } = bookingWindow(today);
+  const lastLabel = `${shortDate(last)}${last.slice(0, 4) !== today.slice(0, 4) ? `/${last.slice(0, 4)}` : ''}`;
+  return h(
+    'div',
+    { class: 'cal', role: 'group', 'aria-label': `Dia, ${monthLabel(state.month)}` },
+    head,
+    h('div', { class: 'cal__week', 'aria-hidden': 'true' }, ...WEEK_HEAD.map(([s, t]) => h('span', { title: t, text: s }))),
+    h('div', { class: 'cal__grid' }, ...cells),
+    h('p', { class: 'cal__legend', text: `Dá para marcar até ${lastLabel}. Dias apagados: fechado, lotado ou fora do prazo.` }),
+  );
+}
+
+// Passo 2: calendário do mês + horário
 function renderStep2() {
   const { days, slots, slotsOf } = ensureSelection();
   const service = servicesSummary(state.services);
@@ -427,7 +612,7 @@ function renderStep2() {
     h('p', {}, h('strong', { text: service.label }), ` · ${service.duration} min`),
     h('button', { class: 'linklike', type: 'button', onclick: () => goTo(1) }, state.services.length > 1 ? 'Trocar serviços' : 'Trocar serviço'),
   );
-  const repeatNote = state.repeating ? h('p', { class: 'note-strong', text: SOLO ? `Repetindo ${service.label}.` : `Repetindo ${service.label}. ${barberName(state.barberId)} foi sugerido, mas você pode trocar.` }) : null;
+  const repeatNote = state.repeating ? h('p', { class: 'note-strong', text: `Repetindo ${service.label}.` }) : null;
 
   const barberRow = h(
     'div',
@@ -451,34 +636,10 @@ function renderStep2() {
     ),
   );
 
-  const dayRow = h(
-    'div',
-    { class: 'chip-row chip-row--days', role: 'group', 'aria-label': 'Dia' },
-    ...days.map((key) => {
-      const n = slotsOf(key).length;
-      return h(
-        'button',
-        {
-          class: 'chip chip--day',
-          type: 'button',
-          'aria-pressed': String(state.dateKey === key),
-          disabled: n === 0,
-          onclick: () => {
-            state.dateKey = key;
-            state.time = null;
-            render();
-          },
-        },
-        h('span', { class: 'chip__main', text: relativeDayLabel(key, store.todayKey) }),
-        h('span', { class: 'chip__sub', text: n ? shortDate(key) : 'lotado' }),
-      );
-    }),
-  );
-
   const grid = slots.length
     ? h(
         'div',
-        { class: 'time-grid', role: 'group', 'aria-label': 'Horários livres' },
+        { class: 'time-grid', role: 'group', 'aria-label': `Horários livres, ${dayLabel(state.dateKey)}` },
         ...slots.map((s) =>
           h(
             'button',
@@ -496,43 +657,102 @@ function renderStep2() {
           ),
         ),
       )
-    : h('p', { class: 'recog__hint', text: SOLO ? 'Sem horário livre nos próximos dias para esse serviço. Tente um serviço mais curto.' : 'Sem horário livre nos próximos dias para essa escolha. Tente outro barbeiro.' });
+    : h('p', { class: 'recog__hint', text: SOLO ? 'Sem horário livre nos próximos 30 dias para esse serviço. Tente um serviço mais curto.' : 'Sem horário livre nos próximos dias para essa escolha. Tente outro barbeiro.' });
 
   const isToday = state.dateKey === store.todayKey;
-  fill(body, 
+  const clock = store.getClock();
+  fill(
+    body,
     h('h3', { class: 'booking__h', tabindex: '-1', text: 'Escolha o dia e o horário' }),
     head,
     repeatNote,
     SOLO ? null : h('p', { class: 'mini-label', text: 'Profissional' }),
     SOLO ? null : barberRow,
     h('p', { class: 'mini-label', text: 'Dia' }),
-    dayRow,
-    h('p', { class: 'mini-label' }, 'Horário ', h('span', { class: 'tag tag--sim', text: 'agenda simulada' })),
-    isToday ? h('p', { class: 'note', text: `Hoje a demo considera que agora são ${CONFIG.demo.virtualTime} (horário simulado).` }) : null,
+    calendar(days, slotsOf),
+    h('p', { class: 'mini-label' }, state.dateKey ? `Horário · ${dayLabel(state.dateKey)} ` : 'Horário ', clock.simulated ? h('span', { class: 'tag tag--sim', text: 'agenda simulada' }) : null),
+    isToday && clock.simulated ? h('p', { class: 'note', text: `Hoje a demo considera que agora são ${CONFIG.demo.virtualTime} (horário simulado).` }) : null,
     grid,
     state.time ? h('p', { class: 'selected-line' }, 'Selecionado: ', h('strong', { text: `${dayLabel(state.dateKey)} às ${state.time}` }), state.barberId === 'any' && state.slotBarberId ? ` com ${barberName(state.slotBarberId)}` : '') : null,
   );
   const next = continueBtn();
   if (!state.time) next.disabled = true;
   footButtons(backBtn(1), next);
-  // Deixa visível o barbeiro e o dia escolhidos nas fileiras que rolam de lado.
-  for (const row of body.querySelectorAll('.chip-row')) {
-    const on = row.querySelector('[aria-pressed="true"]');
-    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 8;
-  }
 }
 
-// Passo 3: dados + resumo + confirmação
+// Passo 3: dados + observações + senha + resumo + confirmação
 function renderStep3() {
   ensureSelection();
   const service = servicesSummary(state.services);
   if (!state.phone && normalizePhone(state.lookup)) state.phone = formatPhone(state.lookup);
-  if (!state.name && state.recognized) state.name = state.recognized.name;
   const who = state.barberId === 'any' ? `${barberName(state.slotBarberId)} (escolhido automaticamente)` : barberName(state.barberId);
 
   const err = (k) => (state.errors[k] ? h('p', { class: 'field-error', id: `err-${k}`, text: state.errors[k] }) : null);
-  const nameInput = h('input', { class: 'input', id: 'bk-name', type: 'text', autocomplete: 'name', maxlength: '40', value: state.name, 'aria-invalid': state.errors.name ? 'true' : null, 'aria-describedby': state.errors.name ? 'err-name' : null, oninput: (e) => (state.name = e.target.value) });
-  const phoneInput = h('input', { class: 'input', id: 'bk-phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(21) 99999-0000', value: state.phone, 'aria-invalid': state.errors.phone ? 'true' : null, 'aria-describedby': state.errors.phone ? 'err-phone' : null, oninput: (e) => (state.phone = e.target.value) });
+  const described = (k, ...ids) => [state.errors[k] ? `err-${k}` : null, ...ids].filter(Boolean).join(' ') || null;
+  const nameInput = h('input', { class: 'input', id: 'bk-name', type: 'text', autocomplete: 'name', maxlength: '40', value: state.name, 'aria-invalid': state.errors.name ? 'true' : null, 'aria-describedby': described('name'), oninput: (e) => (state.name = e.target.value) });
+  const phoneInput = h('input', { class: 'input', id: 'bk-phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(21) 99999-0000', value: state.phone, 'aria-invalid': state.errors.phone ? 'true' : null, 'aria-describedby': described('phone'), oninput: (e) => ((state.phone = e.target.value), updatePinField()) });
+
+  // Observações (opcional, até NOTES_MAX caracteres, com contador).
+  const count = h('small', { class: 'notes__count', id: 'bk-notes-count', 'aria-live': 'polite' });
+  const notes = h('textarea', {
+    class: 'input notes__input',
+    id: 'bk-notes',
+    rows: '3',
+    maxlength: String(NOTES_MAX),
+    placeholder: 'Digite aqui...',
+    'aria-invalid': state.errors.notes ? 'true' : null,
+    'aria-describedby': described('notes', 'bk-notes-count'),
+    oninput: (e) => {
+      // Corta no limite de caracteres reais (emoji conta 1).
+      const chars = Array.from(e.target.value);
+      if (chars.length > NOTES_MAX) e.target.value = chars.slice(0, NOTES_MAX).join('');
+      state.notes = e.target.value;
+      updateCount();
+    },
+  });
+  notes.value = state.notes;
+  const updateCount = () => {
+    const n = charCount(state.notes);
+    count.textContent = `${n}/${NOTES_MAX}`;
+    count.classList.toggle('is-full', n >= NOTES_MAX);
+  };
+  updateCount();
+
+  // Senha de 4 a 6 números: some se o aparelho já está identificado com este WhatsApp.
+  const pinBox = h('div', { class: 'pin-box' });
+  function updatePinField() {
+    if (identifiedFor(state.phone)) {
+      pinBox.replaceChildren(
+        h('p', { class: 'pin-box__ok' }, icon('check', 18), h('span', { text: `Você está identificado como ${firstName(me.client.name)}. Não precisa de senha.` })),
+      );
+      return;
+    }
+    const pin = h('input', {
+      class: 'input pin-box__input',
+      id: 'bk-pin',
+      type: 'password',
+      inputmode: 'numeric',
+      autocomplete: 'off',
+      pattern: '[0-9]*',
+      maxlength: String(PIN.max),
+      value: state.pin,
+      'aria-invalid': state.errors.pin ? 'true' : null,
+      'aria-describedby': described('pin', 'bk-pin-help'),
+      oninput: (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, PIN.max);
+        state.pin = e.target.value;
+      },
+    });
+    pinBox.replaceChildren(
+      h('div', { class: 'field' },
+        h('label', { for: 'bk-pin' }, `Senha (${PIN.min} a ${PIN.max} números) `, h('span', { class: 'req', 'aria-hidden': 'true', text: '*' })),
+        pin,
+        err('pin'),
+        h('small', { id: 'bk-pin-help', text: 'Primeira vez? Crie uma senha agora. Já marcou antes? Use a mesma. Ela abre "Meus cortes", com seus horários e histórico. Esqueceu? Peça ao barbeiro para redefinir.' }),
+      ),
+    );
+  }
+  updatePinField();
 
   const terms = h(
     'div',
@@ -550,12 +770,21 @@ function renderStep3() {
       h('input', { type: 'checkbox', id: 'bk-consent', checked: state.consentWhatsapp, onchange: (e) => (state.consentWhatsapp = e.target.checked) }),
       h('span', { text: 'Aceito receber avisos desta barbearia pelo WhatsApp (opcional, dá para sair quando quiser)' }),
     ),
+    h(
+      'label',
+      { class: 'check', for: 'bk-remember' },
+      h('input', { type: 'checkbox', id: 'bk-remember', checked: state.remember, onchange: (e) => (state.remember = e.target.checked) }),
+      h('span', { text: 'Lembrar meu acesso neste aparelho (não marque em celular emprestado)' }),
+    ),
   );
 
-  fill(body, 
+  fill(
+    body,
     h('h3', { class: 'booking__h', tabindex: '-1', text: 'Seus dados' }),
     h('div', { class: 'field' }, h('label', { for: 'bk-name', text: 'Nome' }), nameInput, err('name')),
-    h('div', { class: 'field' }, h('label', { for: 'bk-phone', text: 'WhatsApp' }), phoneInput, err('phone'), h('small', { text: 'Na demo, os dados ficam salvos só neste aparelho. Nenhuma mensagem é enviada.' })),
+    h('div', { class: 'field' }, h('label', { for: 'bk-phone', text: 'WhatsApp' }), phoneInput, err('phone'), ONLINE ? null : h('small', { text: 'Na demo, os dados ficam salvos só neste aparelho. Nenhuma mensagem é enviada.' })),
+    h('div', { class: 'field notes' }, h('div', { class: 'notes__head' }, h('label', { for: 'bk-notes', text: 'Observações (opcional)' }), count), notes, err('notes')),
+    pinBox,
     h(
       'dl',
       { class: 'summary' },
@@ -569,10 +798,16 @@ function renderStep3() {
   footButtons(backBtn(2), continueBtn('Confirmar agendamento'));
 }
 
-function confirmBooking() {
+const PIN_FIELD_REASONS = new Set(['senha-nova', 'senha-errada', 'bloqueado']);
+const SLOT_REASONS = new Set(['ocupado', 'passou', 'fora-da-janela', 'bloqueio', 'fechado', 'fora-do-expediente']);
+
+async function confirmBooking() {
   const errors = {};
   if (String(state.name).trim().length < 2) errors.name = 'Informe seu nome.';
   if (!normalizePhone(state.phone)) errors.phone = 'Informe um WhatsApp válido com DDD.';
+  if (charCount(sanitizeNotes(state.notes, Infinity)) > NOTES_MAX) errors.notes = `As observações podem ter até ${NOTES_MAX} caracteres.`;
+  const useToken = identifiedFor(state.phone);
+  if (!useToken && !isValidPin(state.pin, PIN)) errors.pin = `Digite uma senha de ${PIN.min} a ${PIN.max} números.`;
   if (!state.acceptTerms) errors.terms = 'Para marcar, marque que leu e aceita os Termos de Serviço.';
   state.errors = errors;
   if (Object.keys(errors).length) {
@@ -580,32 +815,67 @@ function confirmBooking() {
     body.querySelector('[aria-invalid="true"]')?.focus();
     return;
   }
-  const r = store.createAppointment({
-    serviceIds: state.services,
-    barberId: state.barberId,
-    dateKey: state.dateKey,
-    time: state.time,
-    clientName: state.name,
-    phone: state.phone,
-    requirePhone: true,
-    acceptTerms: state.acceptTerms,
-    consentWhatsapp: state.consentWhatsapp,
-    source: 'site',
-  });
+  const btn = foot.querySelector('.booking__next');
+  state.busy = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.replaceChildren(h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Confirmando…');
+  }
+  let r;
+  try {
+    r = await store.createAppointment({
+      serviceIds: state.services,
+      barberId: state.barberId,
+      dateKey: state.dateKey,
+      time: state.time,
+      clientName: state.name,
+      phone: state.phone,
+      requirePhone: true,
+      acceptTerms: state.acceptTerms,
+      consentWhatsapp: state.consentWhatsapp,
+      notes: state.notes,
+      pin: useToken ? undefined : state.pin,
+      clientToken: useToken ? me.token : undefined,
+      source: 'site',
+    });
+  } catch {
+    r = { ok: false, reason: 'rede', message: 'Sem conexão com a agenda. Confira a internet e tente de novo.' };
+  }
+  state.busy = false;
   if (!r.ok) {
+    if (PIN_FIELD_REASONS.has(r.reason)) {
+      state.errors = { pin: r.message };
+      state.pin = '';
+      renderStep3();
+      body.querySelector('#bk-pin')?.focus();
+      return;
+    }
+    if (r.reason === 'observacoes') {
+      state.errors = { notes: r.message };
+      renderStep3();
+      return;
+    }
     toast(r.message || 'Não deu para marcar. Escolha outro horário.', 'error');
-    state.time = null;
-    goTo(2);
+    if (SLOT_REASONS.has(r.reason)) {
+      state.time = null;
+      await toStep2();
+    } else renderStep3();
     return;
   }
-  state.result = r.appointment;
+  state.result = { ...r.appointment, notes: sanitizeNotes(state.notes, NOTES_MAX) };
+  // O aparelho fica identificado: "Meus cortes" abre sem senha (lembrado só se marcou "Lembrar").
+  if (r.token) {
+    saveClientToken(r.token, state.remember);
+    loadMe(r.token).then(renderMyCuts).catch(() => {});
+  }
   goTo('done');
 }
 
 function renderDone() {
   const a = state.result;
   const service = servicesSummary(a.services);
-  fill(body, 
+  fill(
+    body,
     h(
       'div',
       { class: 'done' },
@@ -613,7 +883,8 @@ function renderDone() {
       h('h3', { class: 'booking__h done__title', tabindex: '-1', text: 'Horário marcado!' }),
       h('p', { class: 'done__line' }, h('strong', { text: `${dayLabel(a.dateKey)} às ${a.time}` })),
       h('p', { class: 'done__line', text: `${service.label} com ${barberName(a.barberId)} · ${service.duration} min` }),
-      h('p', { class: 'note', text: `Pronto, ${firstName(a.clientName)}. Da próxima vez, informe seu WhatsApp no começo e a gente lembra do seu último corte (neste aparelho).` }),
+      a.notes ? h('p', { class: 'done__notes' }, h('strong', { text: 'Observações: ' }), h('span', { text: a.notes })) : null,
+      h('p', { class: 'note', text: `Pronto, ${firstName(a.clientName || state.name)}. Seus horários ficam em "Meus cortes" (WhatsApp + senha).` }),
       notifyBarber(a, service),
     ),
   );
@@ -625,7 +896,7 @@ function renderDone() {
 function notifyBarber(a, service) {
   const barber = getBarber(a.barberId) || solo;
   const number = String(barber.whatsapp || '').replace(/\D/g, '');
-  const text = `Novo agendamento: ${a.clientName}, ${service.label}, ${dayLabel(a.dateKey)} às ${a.time}, WhatsApp ${formatPhone(a.phone)}`;
+  const text = barberNoticeText({ clientName: a.clientName || state.name, services: service.label, day: dayLabel(a.dateKey), time: a.time, phone: formatPhone(a.phone || state.phone), notes: a.notes });
   const href = number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : waShareUrl(text);
   return h(
     'div',
@@ -633,37 +904,188 @@ function notifyBarber(a, service) {
     h('a', { class: 'btn btn--primary btn--block notify__btn', id: 'notify-barber', href, target: '_blank', rel: 'noopener noreferrer' }, icon('whatsapp', 20), 'Avisar o barbeiro no WhatsApp'),
     number
       ? h('p', { class: 'note', text: 'Abre a conversa com o barbeiro com a mensagem pronta. Você só toca em enviar.' })
-      : h('p', { class: 'note notify__sim' }, h('span', { class: 'tag tag--sim', text: 'Simulação' }), ' Na versão real abre a conversa com o WhatsApp do barbeiro. Nada é enviado automaticamente.'),
+      : h('p', { class: 'note notify__sim' }, h('span', { class: 'tag tag--sim', text: ONLINE ? 'Sem número' : 'Simulação' }), ONLINE ? ' O WhatsApp do barbeiro não está cadastrado: escolha o contato ao abrir.' : ' Na versão real abre a conversa com o WhatsApp do barbeiro. Nada é enviado automaticamente.'),
   );
+}
+
+// ---------- Meus cortes ----------
+const CLIENT_STATUS = { marcado: 'Marcado', atendido: 'Atendido', cancelado: 'Cancelado', faltou: 'Falta' };
+const fullDate = (key) => {
+  const d = parseDateKey(key);
+  return `${WEEKDAYS[d.getDay()]}, ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+
+function cutItem(a) {
+  const sum = servicesSummary(a.services);
+  return h(
+    'li',
+    { class: `cut cut--${a.status}` },
+    h('div', { class: 'cut__when' }, h('strong', { text: fullDate(a.dateKey) }), h('span', { text: `${a.time} às ${endTime(a.time, a.duration)}` })),
+    h('p', { class: 'cut__what', text: sum.label }),
+    h('span', { class: `tag cut__status cut__status--${a.status}`, text: CLIENT_STATUS[a.status] || a.status }),
+    a.notes ? h('p', { class: 'cut__notes' }, h('span', { class: 'cut__notes-label', text: 'Observações: ' }), h('span', { text: a.notes })) : null,
+  );
+}
+
+function renderMyCuts() {
+  const box = $('#my-cuts');
+  if (!box) return;
+  if (!store) return fill(box, loadingBox('Carregando…'));
+  if (!me) return renderMyCutsLogin(box);
+  const today = me.todayKey || store.todayKey;
+  const list = me.appointments || [];
+  const upcoming = list.filter((a) => a.status === 'marcado' && a.dateKey >= today).sort((a, b) => (a.dateKey + a.time).localeCompare(b.dateKey + b.time));
+  const past = list.filter((a) => !(a.status === 'marcado' && a.dateKey >= today)).sort((a, b) => (b.dateKey + b.time).localeCompare(a.dateKey + a.time));
+  fill(
+    box,
+    h(
+      'div',
+      { class: 'mycuts__who' },
+      h('p', {}, 'Olá, ', h('strong', { text: firstName(me.client.name) }), '!'),
+      h('button', { class: 'btn btn--sm mycuts__logout', type: 'button', onclick: logoutClient }, 'Sair'),
+    ),
+    h('h3', { class: 'mycuts__h', text: `Próximos (${upcoming.length})` }),
+    upcoming.length ? h('ul', { class: 'cuts' }, ...upcoming.map(cutItem)) : h('p', { class: 'mycuts__empty' }, 'Nenhum horário marcado. ', h('button', { class: 'linklike', type: 'button', onclick: () => openBooking({}) }, 'Agendar agora')),
+    h('h3', { class: 'mycuts__h', text: `Anteriores (${past.length})` }),
+    past.length ? h('ul', { class: 'cuts' }, ...past.map(cutItem)) : h('p', { class: 'mycuts__empty', text: 'Nada por aqui ainda.' }),
+  );
+}
+
+function renderMyCutsLogin(box) {
+  const err = h('p', { class: 'field-error', id: 'mc-error', role: 'alert' });
+  const phone = h('input', { class: 'input', id: 'mc-phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(21) 99999-0000', required: true, 'aria-describedby': 'mc-error' });
+  const pin = h('input', { class: 'input', id: 'mc-pin', type: 'password', inputmode: 'numeric', autocomplete: 'current-password', pattern: '[0-9]*', maxlength: String(PIN.max), required: true, 'aria-describedby': 'mc-error mc-help', oninput: (e) => (e.target.value = e.target.value.replace(/\D/g, '').slice(0, PIN.max)) });
+  const remember = h('input', { type: 'checkbox', id: 'mc-remember' });
+  const submit = h('button', { class: 'btn btn--block mycuts__submit', type: 'submit' }, 'Ver meus cortes');
+  const form = h(
+    'form',
+    {
+      class: 'mycuts__form',
+      novalidate: true,
+      onsubmit: async (e) => {
+        e.preventDefault();
+        err.textContent = '';
+        if (!normalizePhone(phone.value)) return ((err.textContent = 'Informe seu WhatsApp com DDD.'), phone.focus());
+        if (!isValidPin(pin.value, PIN)) return ((err.textContent = `A senha tem de ${PIN.min} a ${PIN.max} números.`), pin.focus());
+        submit.disabled = true;
+        submit.replaceChildren(h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Entrando…');
+        let r;
+        try {
+          r = await store.clientLogin(phone.value, pin.value);
+          if (r.ok) {
+            saveClientToken(r.token, remember.checked);
+            await loadMe(r.token);
+          }
+        } catch {
+          r = { ok: false, message: 'Sem conexão. Confira a internet e tente de novo.' };
+        }
+        if (!r.ok || !me) {
+          submit.disabled = false;
+          submit.textContent = 'Ver meus cortes';
+          err.textContent = r.message || 'Não deu para entrar agora.';
+          pin.value = '';
+          pin.focus();
+          return;
+        }
+        renderMyCuts();
+        $('#my-cuts .mycuts__h')?.scrollIntoView({ block: 'nearest' });
+      },
+    },
+    h('div', { class: 'field' }, h('label', { for: 'mc-phone', text: 'Seu WhatsApp' }), phone),
+    h('div', { class: 'field' }, h('label', { for: 'mc-pin', text: 'Senha' }), pin, h('small', { id: 'mc-help', text: `A senha de ${PIN.min} a ${PIN.max} números que você criou no primeiro agendamento. Esqueceu? Peça ao barbeiro para redefinir.` })),
+    h('label', { class: 'check', for: 'mc-remember' }, remember, h('span', { text: 'Lembrar neste aparelho' })),
+    err,
+    submit,
+    ONLINE ? null : h('p', { class: 'note', text: `Na demo: ${CONFIG.demo.sampleClientPhone}, senha ${CONFIG.demo.sampleClientPin}.` }),
+  );
+  fill(box, form);
+}
+
+async function logoutClient() {
+  const token = me?.token;
+  me = null;
+  clearClientToken();
+  renderMyCuts();
+  try {
+    if (token) await store.clientLogout(token);
+  } catch {
+    /* o aparelho já esqueceu o acesso */
+  }
+  toast('Você saiu de "Meus cortes" neste aparelho.');
 }
 
 // ---------- Inicialização ----------
 for (const btn of document.querySelectorAll('[data-book]')) btn.addEventListener('click', () => openBooking({}));
-// Cada seção carrega sozinha: se uma falhar, as outras seguem e ela oferece "Reiniciar demo".
+
+// Demo: "Reiniciar demo". Online não existe.
 function resetAndRender() {
   try {
     store.resetDemo();
   } catch (err) {
     console.error(err);
   }
+  me = null;
+  clearClientToken();
   renderPage();
   toast('Demo reiniciada.');
 }
 
 function renderPage() {
-  safeRender('#service-list', renderServices, resetAndRender);
-  safeRender('#gallery', renderGallery, resetAndRender);
-  safeRender('#barbeiro .pro__info', renderTeam, resetAndRender);
-  safeRender('#hero-slots', renderHeroSlots, resetAndRender);
+  safeRender('#service-list', renderServices, ONLINE ? null : resetAndRender);
+  safeRender('#gallery', renderGallery, ONLINE ? null : resetAndRender);
+  safeRender('#barbeiro .pro__info', renderTeam, ONLINE ? null : resetAndRender);
+  if (store) safeRender('#hero-slots', renderHeroSlots, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
+  safeRender('#my-cuts', renderMyCuts, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
+}
+
+let ready = null;
+function retryInit() {
+  init();
+}
+
+// Abre a fonte de dados (online: baixa o supabase-js e os horários ocupados) e desenha o que depende dela.
+function init() {
+  fill($('#hero-slots'), loadingBox('Carregando horários…'));
+  ready = (async () => {
+    store ||= await openStore({ role: 'site' });
+    await store.ready();
+    return store;
+  })();
+  ready
+    .then(async () => {
+      startSync();
+      if (!store.persistent) toast('Este navegador não deixou salvar dados: a demo funciona, mas reinicia ao recarregar.', 'error', 6000);
+      safeRender('#hero-slots', renderHeroSlots, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
+      try {
+        await loadMe();
+      } catch {
+        /* sem conexão: "Meus cortes" mostra o formulário */
+      }
+      safeRender('#my-cuts', renderMyCuts, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
+    })
+    .catch((err) => {
+      console.error('[site] agenda não carregou:', err);
+      fill($('#hero-slots'), errorBox('Não deu para carregar os horários.', retryInit));
+      fill($('#my-cuts'), errorBox('Não deu para carregar.', retryInit));
+    });
+  return ready;
 }
 
 renderPage();
 safeRender('#footer-address', renderFooter);
+safeRender('#map-address', renderMap);
 mountGbaFooter({ branding, base });
 setupBarberMotion(document.querySelector('#barbeiro'));
-
-setupSync(store, () => {
-  safeRender('#hero-slots', renderHeroSlots, resetAndRender);
-  if (dialog.open && state && state.step === 2) render();
-});
+init();
 markReady();
+
+// Outra aba (demo) ou volta para a página (online): relê a agenda e redesenha.
+let syncing = false;
+function startSync() {
+  if (syncing) return;
+  syncing = true;
+  setupSync(store, () => {
+    safeRender('#hero-slots', renderHeroSlots, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
+    if (dialog.open && state && state.step === 2 && !state.busy) render();
+  });
+}

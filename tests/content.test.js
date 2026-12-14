@@ -48,14 +48,16 @@ test('rótulos de honestidade presentes', () => {
   const painel = read('painel/index.html');
   assert.match(painel, /Valores de exemplo da demo/);
   assert.match(painel, /Nada é enviado automaticamente/);
-  assert.match(read('js/painel.js'), /Agora · \$\{clock\.time\} \(simulado\)/);
+  assert.match(read('js/painel.js'), /Agora · \$\{clock\.time\}\$\{clock\.simulated \? ' \(simulado\)' : ''\}/);
 });
 
 test('WhatsApp: clientes fictícios sem número; só o comercial usa número', () => {
+  // Único número montado no código: o do cliente cadastrado, em waClientUrl (utils.js), com o 55 na frente.
   for (const [p, src] of shipped) {
-    const numbered = src.match(/wa\.me\/\d/g);
+    const numbered = src.replace(/wa\.me\/55\$\{p\}/g, '').match(/wa\.me\/\d/g);
     assert.equal(numbered, null, `wa.me com número fixo em ${p}`);
   }
+  assert.equal(shipped.filter(([, src]) => /wa\.me\/55\$\{p\}/.test(src)).map(([p]) => p).join(), 'js/utils.js');
   assert.match(read('js/painel.js'), /waShareUrl\(/);
   assert.match(read('js/painel.js'), /rel: 'noopener noreferrer'/);
 });
@@ -262,13 +264,14 @@ test('agendamento: WhatsApp obrigatório no passo 1, termos obrigatórios e cons
   assert.match(site, /Aceito receber avisos desta barbearia pelo WhatsApp/);
   assert.match(site, /acceptTerms: state\.acceptTerms/);
   assert.match(site, /consentWhatsapp: state\.consentWhatsapp/);
-  assert.match(site, /Testar com \$\{CONFIG\.demo\.sampleClientPhone\} \(cliente de exemplo\)/);
+  assert.match(site, /Testar com \$\{CONFIG\.demo\.sampleClientPhone\} \(cliente de exemplo, senha \$\{CONFIG\.demo\.sampleClientPin\}\)/);
 });
 
 test('aviso ao barbeiro: botão no fim, sem número na demo e rotulado como simulação', () => {
   const site = read('js/site.js');
   assert.match(site, /Avisar o barbeiro no WhatsApp/);
-  assert.match(site, /Novo agendamento: \$\{a\.clientName\}/);
+  assert.match(read('js/utils.js'), /Novo agendamento: \$\{clientName\}/);
+  assert.match(site, /barberNoticeText\(/);
   assert.match(site, /Simulação/);
   assert.match(site, /Na versão real abre a conversa com o WhatsApp do barbeiro/);
   assert.equal(CONFIG.barbers[0].whatsapp, '');

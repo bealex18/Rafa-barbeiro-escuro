@@ -5,12 +5,27 @@
 // Este arquivo é importado pelo navegador e pelos testes do Node (sem DOM).
 
 export const CONFIG = Object.freeze({
+  // Banco de dados online (Supabase). As duas vazias = modo demonstração (dados só no aparelho).
+  // Preenchidas = modo online: agenda real, data e hora reais, login do barbeiro por e-mail.
+  // Use SÓ a chave "anon public". NUNCA coloque aqui a chave service_role. Passo a passo: SETUP.md.
+  backend: {
+    supabaseUrl: '',
+    supabaseAnonKey: '',
+  },
+
+  // Fuso usado para "hoje" e "agora" no modo online (o banco usa o mesmo, em supabase/schema.sql).
+  timeZone: 'America/Sao_Paulo',
+
   shop: {
     name: 'Rafa Barbeiro',
     neighborhood: 'Méier',
     city: 'Rio de Janeiro',
+    // Endereço e coordenadas do mapa e dos botões "Como chegar". Troque os três juntos.
+    // lat/lng: aproximados do Méier (endereço fictício por enquanto).
     address: 'Rua Dias da Cruz, 000 · Méier, Rio de Janeiro',
-    addressNote: 'Endereço fictício da demonstração',
+    lat: -22.9029,
+    lng: -43.2803,
+    addressNote: 'Endereço fictício',
     // WhatsApp FICTÍCIO do barbeiro. Nunca é usado como destinatário:
     // o botão do rodapé abre https://wa.me/?text=... sem número.
     whatsappDisplay: '(21) 90000-0000',
@@ -25,6 +40,16 @@ export const CONFIG = Object.freeze({
   },
 
   slotStepMinutes: 30,
+
+  // Agendamento pelo site: o cliente marca de hoje até (bookingWindowDays - 1) dias corridos à frente.
+  // O banco recusa o que estiver fora dessa janela (mesmo número em supabase/schema.sql).
+  bookingWindowDays: 30,
+
+  // Campo "Observações" do agendamento (opcional).
+  notesMax: 300,
+
+  // Senha do cliente para "Meus cortes" (só números), criada no primeiro agendamento.
+  clientPin: { min: 4, max: 6, maxAttempts: 5, lockMinutes: 15, sessionDays: 90 },
 
   // price: valor INTERNO de exemplo do serviço sozinho, em reais. Aparece só no painel
   // ("valores de exemplo da demo"), nunca no site do cliente. Edite à vontade.
@@ -90,19 +115,19 @@ export const CONFIG = Object.freeze({
     // Botão "Painel do barbeiro" sempre à vista no topo do site (modo demonstração).
     // Na versão final, false: o painel só abre pelo endereço /painel/ e pela senha.
     showPanelLink: true,
-    schemaVersion: 5, // mude quando o formato dos dados mudar (store.js migra o que der e descarta o resto)
+    schemaVersion: 6, // mude quando o formato dos dados mudar (store.js migra o que der e descarta o resto)
     virtualTime: '09:30', // "agora" simulado sobre o dia da demo
-    horizonDays: 7, // dias abertos mostrados à frente (contando hoje)
     absentDays: 30, // mais que isso sem vir = cliente sumido
     pin: '1234',
     sampleClientPhone: '(21) 99999-0000', // cliente de exemplo para testar o reconhecimento
+    sampleClientPin: '1234', // senha do cliente de exemplo em "Meus cortes" (só na demo)
   },
 
   // Regras usadas na página /termos/ (modelo editável).
   terms: {
     lateToleranceMin: 10, // tolerância de atraso
     cancelNoticeHours: 2, // antecedência para cancelar ou remarcar
-    updatedAt: '2026-12-12', // data da última atualização dos termos
+    updatedAt: '2026-12-14', // data da última atualização dos termos
   },
 
   limits: {
@@ -169,6 +194,11 @@ export function serviceCombos(config = CONFIG) {
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 export function formatBRL(value) {
   return BRL.format(Number(value) || 0);
+}
+
+// Modo online: URL e chave anon do Supabase preenchidas. Senão, demonstração local.
+export function isOnline(config = CONFIG) {
+  return Boolean(String(config.backend?.supabaseUrl || '').trim() && String(config.backend?.supabaseAnonKey || '').trim());
 }
 
 export function getBarber(id, config = CONFIG) {

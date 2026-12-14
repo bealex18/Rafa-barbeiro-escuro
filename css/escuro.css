@@ -1687,3 +1687,365 @@ main section[id] {
     animation: none;
   }
 }
+
+/* ---------- Topo: atalho para "Meus cortes" ---------- */
+.topbar__in {
+  gap: 8px;
+}
+.topbar__brand {
+  margin-right: auto;
+}
+.topbar__mine {
+  flex: none;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border-color: #444;
+  font-size: 14px;
+}
+
+/* ---------- Meus cortes ---------- */
+.mycuts__lead {
+  max-width: 60ch;
+  margin-bottom: var(--s4);
+  color: #d4d4d4;
+}
+.mycuts__box {
+  max-width: 640px;
+}
+.mycuts__form {
+  display: grid;
+  gap: var(--s3);
+  max-width: 420px;
+}
+.mycuts .field small,
+.mycuts .note {
+  color: var(--text-dim);
+}
+.mycuts .input {
+  background: var(--bg-1);
+  color: var(--text);
+  border-color: #555;
+}
+.mycuts .input:focus {
+  outline-color: var(--accent);
+}
+.mycuts .loading-line {
+  color: var(--text-dim);
+}
+.mycuts__who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+}
+.mycuts__logout {
+  min-height: var(--tap);
+}
+.mycuts__h {
+  margin: var(--s5) 0 var(--s2);
+  font-size: 17px;
+}
+.mycuts__empty {
+  color: var(--text-dim);
+}
+.mycuts .linklike {
+  color: var(--accent);
+}
+.cuts {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cut {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--st-sched);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.cut--atendido {
+  border-left-color: var(--st-done);
+}
+.cut--cancelado,
+.cut--faltou {
+  border-left-color: var(--st-lost);
+}
+.cut__when {
+  display: grid;
+}
+.cut__when span,
+.cut__what {
+  color: #d4d4d4;
+}
+.cut__what {
+  grid-column: 1;
+}
+.cut__status {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+}
+.cut__status--atendido {
+  border-color: var(--st-done);
+  color: var(--st-done);
+}
+.cut__status--cancelado,
+.cut__status--faltou {
+  border-color: var(--st-lost);
+  color: #fca5a5;
+}
+.cut__notes {
+  grid-column: 1 / -1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.cut__notes-label {
+  font-weight: 700;
+}
+
+/* ---------- Como chegar ---------- */
+.route__grid {
+  display: grid;
+  gap: var(--s5);
+}
+.route__address {
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.route__note {
+  margin-top: 6px;
+}
+.route__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.route__list li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.route__btn {
+  justify-content: space-between;
+  min-height: 52px;
+  border-color: #444;
+}
+.route__btn:hover {
+  border-color: var(--text);
+}
+.route__help {
+  margin-top: var(--s2);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.route__map {
+  position: relative;
+  min-height: 260px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-1);
+}
+.route__map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  border: 0;
+  /* mapa claro escurecido para combinar com o tema */
+  filter: grayscale(0.4) invert(0.9) hue-rotate(180deg) contrast(0.9);
+}
+@media (min-width: 768px) {
+  .route__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: stretch;
+  }
+  .route__map,
+  .route__map iframe {
+    min-height: 360px;
+  }
+}
+/* No celular estreito, o atalho do topo some (fica o link no topo da página e a seção). */
+@media (max-width: 479px) {
+  .topbar__mine {
+    display: none;
+  }
+}
+.hero__mine {
+  margin-top: var(--s3);
+  font-size: 15px;
+}
+.hero__mine a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: #e5e5e5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.route__btn span {
+  text-align: left;
+}
+.mycuts__submit {
+  min-height: 52px;
+}
+
+/* ---------- Painel: observação do cliente ---------- */
+.tag--notes,
+.appt .tag--notes {
+  background: #2b2f36;
+  border-color: #2b2f36;
+  color: #fff;
+  font-weight: 700;
+}
+.detail-notes {
+  margin-top: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--text-dim);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.detail-notes__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.detail-notes__text {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pinrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  font-size: 14px;
+}
+.pinrow .btn {
+  min-height: var(--tap);
+}
+
+/* ---------- Painel: recado no WhatsApp ---------- */
+.appt-wa {
+  border-color: #555;
+}
+.msg__to {
+  margin-bottom: var(--s3);
+}
+.msg__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.msg__kind {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 6px 14px;
+  border: 1.5px solid #555;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.msg__kind input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.msg__kind:has(input:checked) {
+  background: var(--text);
+  border-color: var(--text);
+  color: #111;
+}
+.msg__kind:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.msg__text {
+  min-height: 140px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.45;
+}
+.msg__warn,
+.msg__quiet {
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+.msg__warn {
+  border: 1px solid #555;
+  color: #e5e5e5;
+}
+.msg__quiet {
+  color: var(--text-dim);
+  border: 1px dashed #444;
+}
+
+/* ---------- Painel: atalho para o dia com agendamentos novos (30 dias de abas) ---------- */
+.agenda__new {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  margin: 0 0 var(--s2);
+  padding: 6px 12px;
+  border: 1px solid #ef4444;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.agenda__new[hidden] {
+  display: none;
+}
+.ndot.ndot--inline {
+  position: static;
+  width: 10px;
+  height: 10px;
+  border: 0;
+}
+
+/* ---------- Painel: login online e carregando ---------- */
+.gate__login {
+  display: grid;
+  gap: var(--s3);
+  text-align: left;
+}
+.gate__login .input {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: #555;
+}
+.gate__login .input:focus {
+  outline-color: var(--accent);
+}
+#boot .loading-line {
+  justify-content: center;
+  color: var(--text-dim);
+}
+#boot .load-error {
+  display: grid;
+  gap: var(--s3);
+}

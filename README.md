@@ -14,6 +14,38 @@ Preto, branco e cinza. O amarelo aparece só nos botões de agendar; o vermelho 
 
 O que o produto promete: agendamento pelo celular, cliente reconhecido quando volta, horário marcado é horário atendido (sem fila) e barbeiro que recupera clientes sumidos.
 
+## Dois modos: demonstração e online (Supabase)
+
+O modo é decidido só por `backend` no `js/config.js`:
+
+| `supabaseUrl` e `supabaseAnonKey` | Modo | Dados | Relógio | Entrada do painel |
+|---|---|---|---|---|
+| vazios (padrão) | **demo** | só no aparelho (`localStorage`), cenário fictício, "Reiniciar demo" | simulado (09:30) | PIN 1234 ou "Entrar na demo" |
+| preenchidos | **online** | banco Supabase compartilhado entre aparelhos, sem dados fictícios | real, em `America/Sao_Paulo` | e-mail e senha do barbeiro (Supabase Auth), "Manter conectado" |
+
+- **Passo a passo para ligar o modo online: [`SETUP.md`](SETUP.md)** (em português simples). O banco inteiro (tabelas, regras de acesso e funções) está em `supabase/schema.sql`.
+- **Nunca coloque a chave `service_role` (ou `sb_secret_...`) no código.** No `config.js` vai só a chave **anon/publishable**, que é pública por natureza; quem protege os dados são as regras (RLS) do banco. Um teste procura chaves secretas no repositório.
+- No modo online somem: barra "Demonstração", "Agenda simulada", "Horário simulado", "(simulado)", "Reiniciar demo", PIN 1234, "Entrar na demo" e o botão do cliente de exemplo. Tudo que é só da demo está marcado no HTML com `data-demo-only` (e o que é só do online com `data-online-only`).
+- A única biblioteca externa é o **supabase-js 2.120.0**, carregada do jsDelivr com integridade (SRI) **e só no modo online** (`js/supabaseClient.js`). No modo demo nada é baixado de fora.
+- Telas de **carregando** e de **erro com "Tentar de novo"** no site e no painel (sem internet, banco fora do ar).
+
+### Quem vê o quê no banco
+
+- **Visitante do site (anônimo):** não lê nenhuma tabela. Recebe só **data, hora e duração dos horários ocupados** (função `busy_slots`) e marca pela função `book_appointment`, que revalida tudo no servidor: expediente, almoço, grade de 30 min, conflitos, janela de 30 dias, termos, telefone, observação até 300 caracteres e senha do cliente. Uma trava por dia (`pg_advisory_xact_lock`) impede dois clientes de pegarem o mesmo horário ao mesmo tempo.
+- **Barbeiro (usuário na tabela `staff`):** lê e altera a agenda e os clientes (sem ver o hash das senhas). O encaixe (`panel_create_appointment`) pode sobrepor, como na demo. Outro usuário logado que não está em `staff` não vê nada.
+- **Painel ao vivo:** agendamento novo aparece sozinho (Realtime do Supabase, com conferência a cada 60 s de reserva), com o aviso amarelo, a bolinha vermelha nas abas de dia e o atalho "N agendamentos novos · ver ...".
+- Cadastro público de usuários deve ficar **desligado** no Supabase (SETUP.md, passo 3).
+
+## Novidades da versão 9
+
+- **30 dias corridos para marcar.** O passo 2 virou um calendário em grade por mês (domingo a sábado), com setas para virar o mês (e o ano). Dias fechados, passados, fora da janela e lotados ficam desativados (o lotado aparece riscado). O banco recusa datas passadas ou além de 30 dias. O painel mostra os mesmos 30 dias nas abas (rolam de lado) e mantém as bolinhas. Configuração: `bookingWindowDays: 30`.
+- **Observações** no último passo: campo opcional "Digite aqui...", até 300 caracteres com contador (`notesMax`). Vai junto com o agendamento, aparece no detalhe do painel (bloco "Observações do cliente"), como etiqueta **Obs.** no cartão e na mensagem "Avisar o barbeiro no WhatsApp". Sempre exibida com `textContent`.
+- **Recado no WhatsApp pelo painel:** no detalhe de um horário marcado, **Mandar recado no WhatsApp** abre uma janela com modelos editáveis (**Lembrete** com nome, serviço, dia e hora; **Estou atrasado**; **Escrever do zero**). O envio é manual, por `https://wa.me/55DDDNUMERO?text=...` (sem duplicar o 55). Sem número válido, avisa e abre sem destinatário; **na demo, sempre sem número**. Entre 22h e 8h, um aviso discreto lembra que pode ser tarde.
+- **Meus cortes** (seção do site e link no topo): **Próximos** e **Anteriores** com data, hora, serviços, situação e observação. Acesso por **WhatsApp + senha de 4 a 6 números**, criada no primeiro agendamento. A senha é guardada só como hash (bcrypt no banco, SHA-256 na demo); 5 erros travam o acesso por 15 minutos; o barbeiro pode **Redefinir senha** no detalhe do agendamento (os acessos lembrados caem e o cliente cria outra no próximo agendamento). O aparelho pode **lembrar o acesso** (90 dias), com **Sair**. Nos agendamentos seguintes a senha é pedida de novo, a não ser no aparelho que já está identificado.
+- **"Bem-vindo de volta, seu último serviço foi..."** só aparece para quem está identificado (acesso lembrado ou entrou em Meus cortes). Digitar um telefone não revela nada.
+- **Como chegar:** mapa do Google Maps incorporado (sem chave de API) e botões **Google Maps**, **Waze**, **Mapas do iPhone**, **Uber** e **99**. Endereço e coordenadas em `shop.address`, `shop.lat` e `shop.lng` (coordenadas aproximadas do Méier), com o aviso "Endereço fictício". Links montados por `mapLinks()` em `js/utils.js`, sempre com `encodeURIComponent`. **99:** não achamos na documentação pública da 99 um link oficial que já abra com o destino preenchido, então o botão **copia o endereço**, avisa "Endereço copiado, cole no destino" e abre `https://99app.com/` (nenhum esquema de URL inventado).
+- **Termos** (`/termos/`, seção 5): no modo online os dados ficam salvos no banco, só o barbeiro lê, a senha é guardada como hash, e o cliente pede a exclusão pelo WhatsApp (prazo de 15 dias).
+
 ---
 
 ## Serviços e valores (preço por combinação)
@@ -94,9 +126,9 @@ Quando um cliente marca pelo site, o quadradinho do dia no painel ganha uma **bo
 
 ## Cache e arquivos versionados (importante ao editar)
 
-Todo CSS e JS local é carregado com `?v=N` (hoje `?v=8`) (nos `<link>`/`<script>` do HTML e em cada `import` dos módulos). **Ao publicar qualquer mudança, suba o N em todos os arquivos** (um teste confere que estão iguais). Sem isso, o navegador pode reaproveitar um arquivo antigo em cache junto com outro novo e a página quebra. No Netlify, `netlify.toml` também manda revalidar CSS e JS.
+Todo CSS e JS local é carregado com `?v=N` (hoje `?v=9`) (nos `<link>`/`<script>` do HTML e em cada `import` dos módulos). **Ao publicar qualquer mudança, suba o N em todos os arquivos** (um teste confere que estão iguais). Sem isso, o navegador pode reaproveitar um arquivo antigo em cache junto com outro novo e a página quebra. No Netlify, `netlify.toml` também manda revalidar CSS e JS.
 
-Se mesmo assim o JavaScript não subir, a página mostra um aviso com **Recarregar** e **Reiniciar demo** em vez de ficar vazia, e cada seção (horários, serviços, galeria, agenda, cartões, sumidos, Valores) mostra "Não foi possível carregar" com **Reiniciar demo** se falhar sozinha. Dados salvos fora do formato atual voltam ao cenário inicial.
+Se mesmo assim o JavaScript não subir, a página mostra um aviso com **Recarregar** (e **Reiniciar demo**, só no modo demo) em vez de ficar vazia, e cada seção (horários, serviços, galeria, agenda, cartões, sumidos, Valores) mostra "Não foi possível carregar" com **Reiniciar demo** se falhar sozinha. Dados salvos fora do formato atual voltam ao cenário inicial.
 
 ### O que saiu
 
@@ -126,11 +158,19 @@ Testes (Node 18 ou mais novo, só `node:test`):
 npm test
 ```
 
+Testes do banco (opcional; precisam de um PostgreSQL 15+ com `psql` e a extensão `pgcrypto`). Carregam `supabase/schema.sql` sobre um "Supabase de mentira" (`tests/sql/supabase_stub.sql`) e conferem as regras de acesso, as revalidações do agendamento, a senha do cliente e a trava contra dois agendamentos no mesmo horário:
+
+```bash
+PGHOST=localhost PGUSER=postgres tests/sql/run.sh
+```
+
+`tests/v9.test.js` cobre a versão 9: janela de 30 dias, virada de mês e de ano (inclusive ano bissexto), limite das observações, links de WhatsApp (55 sem duplicar, sem número, modelos, horário de silêncio) e de mapas, modo demo sem Supabase (nada do supabase-js carregado, PIN só na demo, nenhuma chave secreta no repositório), senha do cliente e "Meus cortes", o `ApiDataStore` com um cliente Supabase falso (o visitante só chama funções, nunca lê tabelas) e o `schema.sql` batendo com o `config.js`.
+
 Os testes cobrem: disponibilidade com sobreposição pela duração inteira, "Qualquer barbeiro" com desempate, `demoToday` em dia aberto e fechado, normalização de WhatsApp, sanitização de `?nome=`/`?bairro=`, `encodeURIComponent` da mensagem comercial, transições de estado, KPIs e histórico, soma de serviços (1 a 3) e bloqueio de horários, números do mês, busca por nome, reconhecimento do cliente com vários serviços, `schemaVersion`, `resetDemo`, fallback do storage e guardas de conteúdo (noindex, sem preço, sem termos proibidos, fotos dentro do limite, WhatsApp sem número para clientes fictícios).
 
 ### Roteiro para apresentar (2 minutos)
 
-1. No celular, toque em **Agendar meu horário**. No passo 1, toque em "Testar com (21) 99999-0000": aparece "Bem-vindo de volta, João! Seu último serviço foi Corte + Barba com Rafa. Quer repetir?".
+1. No celular, toque em **Agendar meu horário**. No passo 1, toque em "Testar com (21) 99999-0000 (cliente de exemplo, senha 1234)": aparece "Bem-vindo de volta, João! Seu último serviço foi Corte + Barba com Rafa. Quer repetir?".
 2. Toque em **Repetir Corte + Barba**: os dois serviços vêm marcados e só aparecem horários em que os 55 minutos cabem inteiros. Continue e confirme. (Sem o atalho, dá para marcar os 3 serviços: "3 de 3 selecionados · Total: 65 min".)
 3. Abra `/painel/` (o site do cliente não mostra o caminho) e toque em **Entrar na demo (1 clique)**. O horário aparece na tabela com borda vermelha e a etiqueta **NOVO**.
 4. Toque no atendimento e em **Concluir atendimento**: o resumo do dia e o **Arrecadado no mês** mudam na hora, e o atendimento entra no histórico do cliente.
@@ -226,14 +266,18 @@ js/    config.js       configuração central (serviços, o barbeiro com foto e 
        demoSeed.js     cenário de exemplo relativo a demoToday (puro)
        insights.js     histórico, sumidos, KPIs do dia, números do mês, busca por nome (puro)
        store.js        LocalDataStore (localStorage + fallback em memória)
-       apiStore.js     ApiDataStore: stub com TODOs (não usado)
+       apiStore.js     ApiDataStore: modo online (Supabase), mesmas leituras do LocalDataStore
+       supabaseClient.js carrega o supabase-js (versão fixa + SRI) e cria o cliente
+       dataSource.js   escolhe demo ou online pelo config.js
+       clientAccess.js acesso lembrado do cliente em "Meus cortes"
+supabase/schema.sql   banco do modo online (tabelas, RLS, funções); rode no SQL Editor do Supabase
        branding.js     ?nome= / ?bairro= + sessionStorage (puro)
        ui.js           elementos, ícones SVG, barra de demo, toasts, sincronização
        site.js, painel.js
 tests/ node:test, sem dependências
 ```
 
-- **DataStore**: a interface só fala com `getAppointments`, `createAppointment`, `updateAppointmentStatus`, `getAvailableSlots`, `getClients`, `getFinance`, `searchAppointments`, `resetDemo`, `getSettings`, `updateSettings` (mais alguns auxiliares de leitura). Nenhuma tela toca em `localStorage`.
+- **DataStore**: as leituras são síncronas sobre o último estado carregado (classe `DataReads`, comum aos dois modos) e as gravações devolvem Promise no modo online (as telas sempre usam `await`). A interface só fala com `getAppointments`, `createAppointment`, `updateAppointmentStatus`, `getAvailableSlots`, `getClients`, `getFinance`, `searchAppointments`, `resetDemo`, `getSettings`, `updateSettings` (mais alguns auxiliares de leitura). Nenhuma tela toca em `localStorage`.
 - **Storage**: `localStorage` com `schemaVersion` (versão diferente = reset automático). Se o storage estiver bloqueado, cheio ou em modo anônimo, cai para memória e avisa, sem quebrar a página.
 - **Sincronização** entre `/` e `/painel/`: relê os dados em `storage`, `visibilitychange`, `focus` e `pageshow`.
 - **Estados**: `marcado`, `atendido`, `cancelado`, `faltou`. Só `atendido` conta como corte concluído; `cancelado` e `faltou` liberam o horário.
@@ -250,22 +294,23 @@ tests/ node:test, sem dependências
 
 ## Limites da demo × sistema com backend
 
-a. **Os dados ficam só no aparelho** (`localStorage`). Não sincronizam entre aparelhos: o que o cliente marca no celular dele não aparece no celular do barbeiro.
+a. **No modo demo, os dados ficam só no aparelho** (`localStorage`). Não sincronizam entre aparelhos. No modo online (Supabase) ficam no banco e aparecem no painel do barbeiro na hora.
 
 b. **Lembretes de retorno são por link `wa.me` com envio manual.** Não existe envio automático em segundo plano. Envio automático exigiria a API oficial do WhatsApp Business e um servidor.
 
-c. **Mostrar o histórico só pelo número de telefone** é aceitável numa demo local, mas em produção exigiria verificação por código (OTP) para ninguém ver o histórico de outra pessoa.
+c. **O histórico do cliente exige WhatsApp + senha** (ou o acesso lembrado no aparelho). Não há verificação por código (SMS/OTP): quem esquecer a senha pede ao barbeiro para redefinir.
 
 d. **O navegador interno do WhatsApp pode não manter `localStorage`/`sessionStorage`** entre aberturas. A demo pode reiniciar e o `?nome=` pode se perder se o link for aberto sem os parâmetros.
 
-e. **Fica de fora desta versão** tudo que depende de backend: login real por barbeiro, banco compartilhado, trava contra dois clientes pegarem o mesmo horário ao mesmo tempo, WhatsApp oficial, notificações. O `js/apiStore.js` marca com `TODO` onde cada coisa entraria.
+e. **Fica de fora desta versão:** API oficial do WhatsApp (envio automático), notificação push no celular do barbeiro com o painel fechado e vários barbeiros com login próprio. Login do barbeiro, banco compartilhado e trava de horário já existem no modo online.
 
-## Deploy (Netlify)
+## Deploy (Netlify ou Vercel)
 
 Publique a pasta como está (`netlify.toml` já define `publish = "."` sem comando de build).
 
 - `<meta name="robots" content="noindex, nofollow">` em todas as páginas e header `X-Robots-Tag: noindex, nofollow` em tudo.
-- `/tests/*` responde 404.
+- `/tests/*`, `/supabase/*`, `/docs/*` e `/SETUP.md` respondem 404.
+- **Vercel** (onde o projeto está publicado hoje): a Vercel ignora o `netlify.toml`. O mesmo bloqueio está em `.vercelignore` (esses arquivos nem sobem) e no `vercel.json` (redireciona para `/404.html` e repete os cabeçalhos de `noindex` e de cache).
 - O Netlify não injeta selo no site publicado por padrão. Em links de "deploy preview" pode aparecer uma barra de revisão do Netlify: confira no celular que ela não cobre a barra fixa de agendamento antes de mandar o link (ou mande o link de produção).
 
 ## Verificação visual

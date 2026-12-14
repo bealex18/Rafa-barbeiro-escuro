@@ -36,3 +36,16 @@
   to = "/404.html"
   status = 404
   force = true
+
+# SQL do banco (Supabase) e guia de instalação: ficam no repositório, nunca no site.
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/SETUP.md"
+  to = "/404.html"
+  status = 404
+  force = true
