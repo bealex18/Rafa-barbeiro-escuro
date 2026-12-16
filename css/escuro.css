@@ -464,27 +464,7 @@ section[aria-labelledby='gallery-title'] {
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6));
 }
 
-/* ---------- 5. Quem corta comigo ---------- */
-section[aria-labelledby='quotes-title'] {
-  background: var(--bg-1);
-}
-section[aria-labelledby='quotes-title'] .tag--sim {
-  background: transparent;
-  border-color: #444;
-  color: #888;
-}
-.quote {
-  border-left: 3px solid #444;
-}
-.quote p {
-  color: #e5e5e5;
-}
-.quote__who {
-  color: var(--text);
-}
-.quote__who em {
-  color: #888;
-}
+/* ---------- 5. Avaliações: estilos em css/avaliacoes.css ---------- */
 
 /* ---------- 6. Bora marcar? ---------- */
 .closing {

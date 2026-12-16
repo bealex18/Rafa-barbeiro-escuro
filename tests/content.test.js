@@ -42,7 +42,7 @@ test('nada de recursos/textos proibidos', () => {
 
 test('rótulos de honestidade presentes', () => {
   const site = read('index.html');
-  assert.match(site, /Depoimentos ilustrativos de exemplo/);
+  assert.match(site, /Avaliações de exemplo/);
   assert.match(site, /Fotos ilustrativas/);
   assert.match(site, /Agenda simulada/);
   const painel = read('painel/index.html');
@@ -160,12 +160,11 @@ test('palavras removidas não aparecem no código de produção', () => {
   for (const [p, src] of [...shipped, ...css]) for (const re of banned) assert.ok(!re.test(src), `${re} em ${p}`);
 });
 
-test('topo sem bairro nem cidade; bairro só no rodapé e nos depoimentos', () => {
+test('topo sem bairro nem cidade; bairro só no rodapé', () => {
   const html = read('index.html');
   const top = html.slice(html.indexOf('<header class="topbar">'), html.indexOf('<!-- Serviços -->'));
   assert.ok(!/Méier|Rio de Janeiro|data-brand="place"/.test(top));
   assert.match(html, /id="footer-address"/);
-  assert.match(html, /Carlos · Méier, RJ/);
 });
 
 test('painel: cartões do mês, busca e sem simulação/aniversariantes/fidelidade', () => {

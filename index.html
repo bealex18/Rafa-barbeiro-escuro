@@ -14,8 +14,10 @@
     <link rel="stylesheet" href="css/base.css?v=10" />
     <link rel="stylesheet" href="css/site.css?v=10" />
     <link rel="stylesheet" href="css/escuro.css?v=10" />
+    <link rel="stylesheet" href="css/avaliacoes.css?v=10" />
     <link rel="stylesheet" href="css/gba.css?v=10" />
     <script type="module" src="js/site.js?v=10"></script>
+    <script type="module" src="js/avaliacoesUI.js?v=10"></script>
     <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
     <script>
       (function () {
@@ -138,27 +140,30 @@
         </div>
       </section>
 
-      <!-- Depoimentos -->
-      <section class="section section--alt" aria-labelledby="quotes-title">
+      <!-- Avaliações (estilo Google): dados em js/avaliacoes.js, render em js/avaliacoesUI.js -->
+      <section class="section rv" id="avaliacoes" aria-labelledby="rv-title">
         <div class="wrap">
-          <div class="section__head">
-            <h2 id="quotes-title" class="section__title display">Quem corta comigo</h2>
-            <span class="tag tag--sim">Depoimentos ilustrativos de exemplo</span>
+          <header class="rv__head">
+            <h2 id="rv-title" class="rv__title display"><span class="rv__title-a">O que dizem sobre a</span> <span class="rv__title-b" data-brand="name">Rafa Barbeiro</span></h2>
+            <span class="rv__line" aria-hidden="true"></span>
+            <span class="tag tag--sim" data-rv-exemplo>Avaliações de exemplo</span>
+          </header>
+          <div class="rv__grid">
+            <div class="rv__summary" data-rv-summary></div>
+            <div class="rv__carousel">
+              <button class="rv__arrow rv__arrow--prev" type="button" data-rv-prev aria-label="Avaliações anteriores" disabled>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <ul class="rv__track" data-rv-track role="region" aria-label="Avaliações" tabindex="0"></ul>
+              <button class="rv__arrow rv__arrow--next" type="button" data-rv-next aria-label="Próximas avaliações">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </div>
           </div>
-          <ul class="quotes">
-            <li class="quote">
-              <p>"Marquei na hora do almoço e às seis já tava sentado. Não fiquei nem cinco minutos esperando."</p>
-              <span class="quote__who">Carlos · Méier, RJ <em>(exemplo)</em></span>
-            </li>
-            <li class="quote">
-              <p>"Antes eu chegava e tinha três na frente. Agora marco o corte do sábado na quinta e pronto."</p>
-              <span class="quote__who">Anderson · Cachambi, RJ <em>(exemplo)</em></span>
-            </li>
-            <li class="quote">
-              <p>"Levo meu filho depois da escola. Marco pelo celular e o barbeiro já sabe que é corte infantil."</p>
-              <span class="quote__who">Renata · Mooca, SP <em>(exemplo)</em></span>
-            </li>
-          </ul>
+          <div class="rv__rate">
+            <a class="rv__rate-btn" href="#avaliacoes" data-rv-rate>Avalie a gente no Google</a>
+            <p class="rv__rate-msg" data-rv-msg role="status" aria-live="polite" hidden></p>
+          </div>
         </div>
       </section>
 

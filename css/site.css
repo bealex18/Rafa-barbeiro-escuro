@@ -284,39 +284,6 @@
   }
 }
 
-/* Depoimentos */
-.quotes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--s4);
-}
-.quote {
-  padding-left: var(--s4);
-  border-left: 3px solid var(--black);
-}
-.quote p {
-  font-size: 17px;
-}
-.quote__who {
-  display: block;
-  margin-top: var(--s2);
-  font-size: 14px;
-  font-weight: 700;
-}
-.quote__who em {
-  font-style: normal;
-  font-weight: 400;
-  color: var(--gray-500);
-}
-@media (min-width: 768px) {
-  .quotes {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--s5);
-  }
-}
-
 /* Fechamento */
 .closing {
   padding: var(--s7) 0;

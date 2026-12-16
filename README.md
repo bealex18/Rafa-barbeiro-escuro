@@ -2,7 +2,7 @@
 
 Demonstração B2B para o barbeiro que trabalha sozinho: uma cadeira, um barbeiro. Mesma base, ideias e paleta da versão "barbearia de bairro" (pasta `cadeira-um-astryx`), adaptada para uma pessoa só. Pensada para abrir pelo link do WhatsApp, no celular. O barbeiro da demo é fictício: **Rafa Barbeiro**, Méier, Rio de Janeiro.
 
-- **Site do cliente** (`/`): a **logo no topo** (espaço "Sua logo" na demo, arquivo `assets/img/logo.svg`), o botão "Agendar meu horário" e os próximos horários livres; depois serviços (sem preço), **Seu barbeiro** (foto do barbeiro e o slogan embaixo, no lugar de "Equipe"), "Modelos de corte" (fotos ilustrativas), depoimentos de exemplo e endereço. Agendamento em 3 passos **sem escolha de profissional** (serviços, horário, seus dados): WhatsApp **obrigatório** no passo 1 (reconhece quem já veio), até 3 serviços num horário só, aceite obrigatório dos **Termos de Serviço** e consentimento opcional para avisos pelo WhatsApp. Na confirmação, o botão **"Avisar o barbeiro no WhatsApp"**. No rodapé de todas as páginas: link **Termos de serviço** (nova aba) e o selo **Desenvolvido por GBA Systems**.
+- **Site do cliente** (`/`): a **logo no topo** (espaço "Sua logo" na demo, arquivo `assets/img/logo.svg`), o botão "Agendar meu horário" e os próximos horários livres; depois serviços (sem preço), **Seu barbeiro** (foto do barbeiro e o slogan embaixo, no lugar de "Equipe"), "Modelos de corte" (fotos ilustrativas), **avaliações no estilo Google** (resumo + carrossel de exemplo, botão "Avalie a gente no Google"; dados em `js/avaliacoes.js`) e endereço. Agendamento em 3 passos **sem escolha de profissional** (serviços, horário, seus dados): WhatsApp **obrigatório** no passo 1 (reconhece quem já veio), até 3 serviços num horário só, aceite obrigatório dos **Termos de Serviço** e consentimento opcional para avisos pelo WhatsApp. Na confirmação, o botão **"Avisar o barbeiro no WhatsApp"**. No rodapé de todas as páginas: link **Termos de serviço** (nova aba) e o selo **Desenvolvido por GBA Systems**.
 - **Painel do barbeiro** (`/painel/`, tela "Minha agenda"): **oculto para o cliente**. O site não tem nenhum link para ele. Para entrar fácil:
   - salve `/painel/` nos favoritos ou use "Adicionar à tela inicial" no celular (o painel tem `manifest.webmanifest` e vira um ícone "Minha agenda");
   - marque **Manter conectado neste celular** para não digitar o PIN toda vez (**Sair** desliga).
@@ -134,7 +134,7 @@ Se mesmo assim o JavaScript não subir, a página mostra um aviso com **Recarreg
 
 - Os outros 3 serviços antigos (só ficaram Corte, Barba e Sobrancelha).
 - No painel: a lista de aniversários (e o selo na agenda), a "simulação de passagem de tempo" (o cartão e `simulateTimePassageForDemo` no `DataStore`) e o cartão de pontos opcional. O botão e o bloco de Configurações também saíram: **Reiniciar demo** foi para a barra do topo. Os clientes sumidos já aparecem no cenário (3 clientes com mais de 30 dias sem vir).
-- No topo do site: o bairro e a cidade. A localização ficou só nos depoimentos e no endereço do rodapé (`?bairro=` continua valendo lá).
+- No topo do site: o bairro e a cidade. A localização ficou só no endereço do rodapé (`?bairro=` continua valendo lá).
 - O `schemaVersion` subiu para 2: navegadores com dados antigos recomeçam o cenário sozinhos.
 
 ## Visual escuro (branch `visual-escuro`)
@@ -290,7 +290,7 @@ tests/ node:test, sem dependências
 - **Valores**: os preços por combinação são de exemplo e aparecem só no painel, com o rótulo "Valores de exemplo da demo".
 - **Avisos**: o botão "Avisar o barbeiro" (sem número na demo) e a "Notificação no painel (simulação)" estão rotulados como simulação.
 - **Termos**: modelo de exemplo, com o aviso no topo.
-- **Depoimentos e fotos**: rotulados como "Depoimentos ilustrativos de exemplo" e "Fotos ilustrativas".
+- **Avaliações e fotos**: rotuladas como "Avaliações de exemplo" (some com `resumo.ehExemplo: false` em `js/avaliacoes.js`) e "Fotos ilustrativas". Para a versão real, troque `lista` pelas avaliações do Google e preencha `urlAvaliar` com o link de avaliação da casa.
 
 ## Limites da demo × sistema com backend
 
