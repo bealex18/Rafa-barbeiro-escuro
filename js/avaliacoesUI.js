@@ -1,7 +1,8 @@
 // Seção de avaliações (estilo Google) do site do cliente: resumo + carrossel + botão "Avalie a gente no Google".
-// Só lê os dados de js/avaliacoes.js. Sem biblioteca: scroll-snap no CSS, setas e arrastar com o mouse aqui.
+// Só lê os dados de js/avaliacoes.js. Carrossel: componente comum em js/carousel.js + css/carousel.css.
 
 import { AVALIACOES } from './avaliacoes.js?v=10';
+import { setupCarousel } from './carousel.js?v=10';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAR = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z';
@@ -116,66 +117,6 @@ function summary({ nota, total }) {
   return el('div', { class: 'rv-summary' }, el('p', { class: 'rv-summary__word', text: word }), stars(nota, 30), count, mark);
 }
 
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// Setas, estado desabilitado e arrastar com o mouse. Dedo: o scroll nativo já resolve.
-function setupCarousel(track, prev, next) {
-  const step = () => {
-    const first = track.firstElementChild;
-    if (!first) return track.clientWidth;
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-    return first.getBoundingClientRect().width + gap;
-  };
-  const go = (dir) => track.scrollBy({ left: dir * step(), behavior: reduceMotion() ? 'auto' : 'smooth' });
-  const update = () => {
-    const max = track.scrollWidth - track.clientWidth;
-    prev.disabled = track.scrollLeft <= 1;
-    next.disabled = track.scrollLeft >= max - 1;
-  };
-  prev.addEventListener('click', () => go(-1));
-  next.addEventListener('click', () => go(1));
-  track.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
-  track.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      go(e.key === 'ArrowRight' ? 1 : -1);
-    }
-  });
-
-  let drag = null;
-  track.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    e.preventDefault(); // sem seleção de texto ao arrastar
-    drag = { x: e.clientX, left: track.scrollLeft, moved: false, id: e.pointerId };
-  });
-  track.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x;
-    if (!drag.moved && Math.abs(dx) > 4) {
-      drag.moved = true;
-      track.setPointerCapture(e.pointerId);
-      track.classList.add('is-dragging'); // desliga o snap enquanto arrasta
-    }
-    if (drag.moved) track.scrollLeft = drag.left - dx;
-  });
-  const end = () => {
-    if (!drag) return;
-    const moved = drag.moved;
-    drag = null;
-    if (!moved) return;
-    track.classList.remove('is-dragging');
-    // Encaixa no card mais próximo.
-    const s = step();
-    track.scrollTo({ left: Math.round(track.scrollLeft / s) * s, behavior: reduceMotion() ? 'auto' : 'smooth' });
-  };
-  track.addEventListener('pointerup', end);
-  track.addEventListener('pointercancel', end);
-  track.addEventListener('lostpointercapture', end);
-  update();
-  requestAnimationFrame(update);
-}
-
 function setupRateButton(btn, msg, url) {
   if (url) {
     btn.setAttribute('href', url);
@@ -202,9 +143,9 @@ export function mountAvaliacoes(root = document.getElementById('avaliacoes'), da
   const tag = root.querySelector('[data-rv-exemplo]');
   if (tag) tag.hidden = !resumo.ehExemplo;
   root.querySelector('[data-rv-summary]').replaceChildren(summary(resumo));
-  const track = root.querySelector('[data-rv-track]');
-  track.replaceChildren(...lista.map(card));
-  setupCarousel(track, root.querySelector('[data-rv-prev]'), root.querySelector('[data-rv-next]'));
+  const carousel = root.querySelector('[data-carousel]');
+  carousel.querySelector('[data-carousel-track]').replaceChildren(...lista.map(card));
+  setupCarousel(carousel);
   setupRateButton(root.querySelector('[data-rv-rate]'), root.querySelector('[data-rv-msg]'), urlAvaliar);
 }
 

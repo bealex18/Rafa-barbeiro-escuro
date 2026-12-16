@@ -74,12 +74,17 @@ export const CONFIG = Object.freeze({
     'corte+barba+sobrancelha': 70,
   },
 
-  // Fotos da seção "Modelos de corte". Cada demo tem as suas (não repita fotos entre demos).
-  // src relativo à raiz do site; WebP 600×800, até 150 KB. Créditos em assets/img/CREDITS.md.
+  // Fotos da seção "Galeria" (carrossel). Lista única: o site só lê daqui, nada fixo no HTML.
+  // Cada item: { src, alt, label (legenda, opcional), width, height }. src relativo à raiz do site.
+  // WebP em preto e branco, largura máxima 900px, até 150 KB. width/height = tamanho real do arquivo
+  // (evita o layout pular). Créditos em assets/img/CREDITS.md. Cada demo tem as suas.
   gallery: [
-    { src: 'assets/img/corte-liso-perfil.webp', label: 'Social liso', alt: 'Cabelo liso curto penteado para o lado, laterais baixas, cliente de perfil com capa preta' },
-    { src: 'assets/img/corte-cacheado-topo.webp', label: 'Cacheado no topo', alt: 'Cabelo cacheado volumoso no topo com laterais curtas, homem de barba olhando para a câmera' },
-    { src: 'assets/img/corte-crespo-capa.webp', label: 'Crespo baixo', alt: 'Cabelo crespo curto e alinhado, cliente de barba sorrindo de capa clara na cadeira' },
+    { src: 'assets/img/galeria/galeria-01.webp', width: 478, height: 638, label: 'Fade alto', alt: 'Corte curto com laterais e nuca bem baixas, topo penteado para trás, cliente de perfil na cadeira' },
+    { src: 'assets/img/galeria/galeria-02.webp', width: 387, height: 516, label: 'Freestyle', alt: 'Nuca com fade e desenho de linhas curvas feito na máquina, barbeiro segurando o topo do cabelo' },
+    { src: 'assets/img/galeria/galeria-03.webp', width: 444, height: 592, label: 'Risco e barba', alt: 'Corte com laterais baixas e risco lateral, barba alinhada, cliente de capa preta olhando para o lado' },
+    { src: 'assets/img/corte-liso-perfil.webp', width: 600, height: 800, label: 'Social liso', alt: 'Cabelo liso curto penteado para o lado, laterais baixas, cliente de perfil com capa preta' },
+    { src: 'assets/img/corte-cacheado-topo.webp', width: 600, height: 800, label: 'Cacheado no topo', alt: 'Cabelo cacheado volumoso no topo com laterais curtas, homem de barba olhando para a câmera' },
+    { src: 'assets/img/corte-crespo-capa.webp', width: 600, height: 800, label: 'Crespo baixo', alt: 'Cabelo crespo curto e alinhado, cliente de barba sorrindo de capa clara na cadeira' },
   ],
 
   // Um barbeiro só. O código aceita mais de um (vira a versão "barbearia"),

@@ -1,0 +1,105 @@
+/* Carrossel comum do site (avaliações e galeria). Comportamento em js/carousel.js.
+   Mobile primeiro: 1 item e meio visível (pista de que desliza), setas ocultas; o gesto basta.
+   Tablet: 2 itens. Desktop: 3 itens e setas circulares. scroll-snap nativo, sem biblioteca. */
+
+.carousel {
+  --carousel-gap: 16px;
+  --carousel-per: 1.5; /* itens visíveis */
+  --carousel-gaps: 1; /* espaços entre os itens visíveis */
+  position: relative;
+  min-width: 0;
+}
+.carousel__track {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 6px;
+  display: flex;
+  gap: var(--carousel-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+}
+.carousel__track::-webkit-scrollbar {
+  display: none;
+}
+.carousel__track > * {
+  flex: 0 0 calc((100% - var(--carousel-gap) * var(--carousel-gaps)) / var(--carousel-per));
+  min-width: 0; /* conteúdo comprido não alarga o item */
+  scroll-snap-align: start;
+}
+.carousel__track.is-dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  cursor: grabbing;
+  user-select: none;
+}
+.carousel__track img {
+  -webkit-user-drag: none;
+}
+.carousel__track:focus-visible {
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+.carousel__arrow {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .carousel {
+    --carousel-per: 2;
+  }
+}
+
+@media (min-width: 960px) {
+  .carousel {
+    --carousel-per: 3;
+    --carousel-gaps: 2;
+    padding: 0 26px;
+  }
+  .carousel__arrow {
+    display: inline-grid;
+    place-items: center;
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+    padding: 0;
+    border: 1px solid #444;
+    border-radius: 50%;
+    background: #222;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .carousel__arrow--prev {
+    left: -4px;
+  }
+  .carousel__arrow--next {
+    right: -4px;
+  }
+  .carousel__arrow:hover:not(:disabled) {
+    background: #2e2e2e;
+    border-color: #888;
+  }
+  .carousel__arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+/* Sem rolagem suave para quem pede menos movimento. */
+@media (prefers-reduced-motion: reduce) {
+  .carousel__track {
+    scroll-behavior: auto;
+  }
+  .carousel__arrow {
+    transition: none;
+  }
+}

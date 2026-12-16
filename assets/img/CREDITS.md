@@ -36,3 +36,5 @@ São fotos ilustrativas e aparecem rotuladas assim no site. Num site real, troqu
 | `hero-cadeira.webp` | Cadeira do bloco inicial | Recortada da imagem de referência enviada pelo dono do projeto (o círculo "Sua logo" foi apagado da imagem). Troque pelo arquivo original em alta quando tiver. |
 | `servicos-banner.webp` | Fundo da seção Serviços (toalha, pente e máquina) | Recortada da imagem de referência enviada pelo dono do projeto; os botões e linhas que estavam por cima foram apagados, o que deixou uma mancha leve sobre a máquina. Troque pelo original quando tiver. |
 | `logo-rafa.webp`, `logo-rafa-icone.webp` | Logo no topo do site e ícone no cabeçalho | Logo enviada pelo dono do projeto |
+
+- `galeria/galeria-01.webp`, `galeria-02.webp`, `galeria-03.webp`: fotos enviadas pelo responsável da demo, convertidas para preto e branco e recortadas em 3:4. Confirme o direito de uso antes de publicar na versão real.

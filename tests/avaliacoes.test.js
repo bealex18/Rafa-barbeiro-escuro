@@ -32,9 +32,11 @@ test('avaliações: HTML acessível, traço bege e botão ghost', () => {
   assert.match(html, /aria-label="Próximas avaliações"/);
   assert.match(html, /data-rv-exemplo>Avaliações de exemplo</);
   assert.match(html, /Avalie a gente no Google/);
+  const car = read('css/carousel.css');
+  assert.match(car, /scroll-snap-type: x mandatory/);
+  assert.match(car, /prefers-reduced-motion: reduce\) \{\s*\.carousel__track \{\s*scroll-behavior: auto/);
+  assert.match(read('js/carousel.js'), /prefers-reduced-motion: reduce/);
   const css = read('css/avaliacoes.css');
-  assert.match(css, /scroll-snap-type: x mandatory/);
-  assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.rv__track \{\s*scroll-behavior: auto/);
   assert.match(css, /--rv-beige: #d8cbb4/);
   assert.match(css, /\.rv__line \{[^}]*background: var\(--rv-beige\)/);
   const ui = read('js/avaliacoesUI.js');

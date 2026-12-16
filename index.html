@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="css/base.css?v=10" />
     <link rel="stylesheet" href="css/site.css?v=10" />
     <link rel="stylesheet" href="css/escuro.css?v=10" />
+    <link rel="stylesheet" href="css/carousel.css?v=10" />
     <link rel="stylesheet" href="css/avaliacoes.css?v=10" />
     <link rel="stylesheet" href="css/gba.css?v=10" />
     <script type="module" src="js/site.js?v=10"></script>
@@ -61,7 +62,6 @@
             <span class="topbar__name display" data-brand="name">Rafa Barbeiro</span>
           </span>
         </a>
-        <button class="btn btn--ghost topbar__mine" type="button" data-mycuts>Meus cortes</button>
         <button class="btn btn--primary topbar__cta" type="button" data-book>Agendar</button>
       </div>
     </header>
@@ -85,8 +85,6 @@
                 <span class="slot-chips__loading">Carregando horários…</span>
               </div>
             </div>
-
-            <p class="hero__mine"><button class="linklike hero__mine-btn" type="button" data-mycuts>Já marcou? Veja seus horários em <strong>Meus cortes</strong></button></p>
 
             <ol class="howto" aria-label="Como funciona">
               <li><strong>1.</strong> Escolhe o serviço</li>
@@ -113,15 +111,22 @@
         </div>
       </section>
 
-      <!-- Exemplos de corte -->
-      <section class="section" aria-labelledby="gallery-title">
+      <!-- Galeria: carrossel (js/carousel.js + css/carousel.css). Fotos vêm de js/config.js (gallery): cada demo tem as suas. -->
+      <section class="section gallery-sec" id="galeria" aria-labelledby="gallery-title">
         <div class="wrap">
           <div class="section__head">
-            <h2 id="gallery-title" class="section__title display">Modelos de corte</h2>
+            <h2 id="gallery-title" class="section__title display">Galeria</h2>
             <span class="tag tag--sim">Fotos ilustrativas</span>
           </div>
-          <!-- Fotos vêm de js/config.js (gallery): cada demo tem as suas. -->
-          <ul class="gallery" id="gallery"></ul>
+          <div class="carousel" data-carousel id="gallery-carousel">
+            <button class="carousel__arrow carousel__arrow--prev" type="button" data-carousel-prev aria-label="Fotos anteriores" disabled>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <ul class="carousel__track gallery" id="gallery" data-carousel-track role="region" aria-label="Galeria de fotos" tabindex="0"></ul>
+            <button class="carousel__arrow carousel__arrow--next" type="button" data-carousel-next aria-label="Próximas fotos">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -150,12 +155,12 @@
           </header>
           <div class="rv__grid">
             <div class="rv__summary" data-rv-summary></div>
-            <div class="rv__carousel">
-              <button class="rv__arrow rv__arrow--prev" type="button" data-rv-prev aria-label="Avaliações anteriores" disabled>
+            <div class="carousel rv__carousel" data-carousel>
+              <button class="carousel__arrow carousel__arrow--prev" type="button" data-carousel-prev aria-label="Avaliações anteriores" disabled>
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </button>
-              <ul class="rv__track" data-rv-track role="region" aria-label="Avaliações" tabindex="0"></ul>
-              <button class="rv__arrow rv__arrow--next" type="button" data-rv-next aria-label="Próximas avaliações">
+              <ul class="carousel__track" data-carousel-track role="region" aria-label="Avaliações" tabindex="0"></ul>
+              <button class="carousel__arrow carousel__arrow--next" type="button" data-carousel-next aria-label="Próximas avaliações">
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </button>
             </div>
@@ -243,22 +248,6 @@
         <div class="booking__body" id="booking-body"></div>
         <footer class="booking__foot" id="booking-foot"></footer>
       </form>
-    </dialog>
-
-    <!-- Meus cortes: janela aberta pelos botões "Meus cortes". Entra com WhatsApp + senha e mostra próximos e anteriores (js/site.js). -->
-    <dialog class="booking mycuts-dlg" id="mycuts" aria-labelledby="mycuts-title">
-      <div class="booking__form">
-        <header class="booking__head">
-          <div>
-            <h2 id="mycuts-title" class="booking__title">Meus cortes</h2>
-            <p class="mycuts-dlg__lead">Entre com seu WhatsApp e a senha criada no primeiro agendamento para ver seus horários e o histórico.</p>
-          </div>
-          <button class="booking__close" type="button" data-close aria-label="Fechar"></button>
-        </header>
-        <div class="booking__body" id="my-cuts" aria-live="polite">
-          <p class="loading-line" role="status"><span class="spinner" aria-hidden="true"></span>Carregando…</p>
-        </div>
-      </div>
     </dialog>
 
     <noscript><p class="noscript">Ative o JavaScript para agendar.</p></noscript>
