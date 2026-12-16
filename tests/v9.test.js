@@ -480,13 +480,21 @@ test('vercel: mesmos bloqueios e cabeçalhos do netlify.toml', () => {
   assert.deepEqual(ignore, ['/tests', '/docs', '/supabase', '/SETUP.md']);
 });
 
-test('"Meus cortes" é uma janela: some da página e abre pelos botões', () => {
+test('"Meus cortes" saiu do site: sem botões, janela ou link; o acesso do cliente continua', () => {
   const html = read('index.html');
-  assert.ok(!/<section[^>]+id="meus-cortes"/.test(html), 'sem seção na página');
-  assert.match(html, /<dialog class="booking mycuts-dlg" id="mycuts" aria-labelledby="mycuts-title">/);
-  assert.match(html, /class="booking__body" id="my-cuts"/);
-  assert.equal(html.match(/data-mycuts/g).length, 2, 'topo e chamada no início da página');
+  assert.ok(!/Meus cortes|data-mycuts|id="mycuts"|id="my-cuts"|meus-cortes/.test(html));
   const site = read('js/site.js');
-  assert.match(site, /for \(const btn of document\.querySelectorAll\('\[data-mycuts\]'\)\) btn\.addEventListener\('click', openMyCuts\)/);
-  assert.match(site, /if \(window\.location\.hash === '#meus-cortes'\) openMyCuts\(\)/);
+  assert.ok(!/openMyCuts|renderMyCuts|#mycuts|#my-cuts|meus-cortes/.test(site));
+  // reconhecimento do cliente no agendamento continua
+  assert.match(site, /async function loadMe\(/);
+  assert.match(site, /saveClientToken\(r\.token, state\.remember\)/);
+  assert.ok(!/mycuts|topbar__mine|hero__mine/.test(read('css/escuro.css')));
+});
+
+test('mapa do Google sem filtro (claro e colorido), moldura arredondada e altura mínima de 260px', () => {
+  const css = read('css/escuro.css');
+  const map = css.slice(css.indexOf('.route__map {'), css.indexOf('@media', css.indexOf('.route__map iframe {')));
+  assert.ok(!/filter/.test(map), 'sem filter no mapa');
+  assert.match(map, /border-radius: 16px/);
+  assert.match(map, /min-height: 260px/);
 });

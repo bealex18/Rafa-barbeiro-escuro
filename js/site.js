@@ -1,4 +1,4 @@
-// Site do cliente (/): seções, prévia de horários, agendamento em 3 passos, "Meus cortes" e "Como chegar".
+// Site do cliente (/): seções, prévia de horários, agendamento em 3 passos e "Como chegar".
 // Modo demo (sem Supabase no config.js): dados só no aparelho, horário simulado, "Reiniciar demo".
 // Modo online: agenda real no banco, data e hora reais (America/Sao_Paulo), sem nada fictício de demo.
 
@@ -7,10 +7,11 @@ import { ONLINE, openStore } from './dataSource.js?v=10';
 import { resolveBranding } from './branding.js?v=10';
 import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref, applyMode } from './ui.js?v=10';
 import { mountGbaFooter } from './gba.js?v=10';
+import { setupCarousel } from './carousel.js?v=10';
 import { setupBarberMotion } from './motion.js?v=10';
 import { clearClientToken, readClientToken, saveClientToken } from './clientAccess.js?v=10';
 import { bookingWindow, inBookingWindow, monthGrid, monthLabel, monthOf, windowMonths, MONTHS } from './availability.js?v=10';
-import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, pad2, barberNoticeText } from './utils.js?v=10';
+import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, barberNoticeText } from './utils.js?v=10';
 
 const branding = resolveBranding({ search: window.location.search, session: safeSession() });
 const base = siteBase();
@@ -37,8 +38,9 @@ const endTime = (time, duration) => minToTime(timeToMin(time) + duration);
 const NOTES_MAX = CONFIG.notesMax;
 const PIN = CONFIG.clientPin;
 
-// ---------- Acesso do cliente ("Meus cortes") ----------
-// O aparelho guarda só um token aleatório (nunca a senha): ver js/clientAccess.js. "Sair" apaga.
+// ---------- Acesso do cliente (reconhecimento no agendamento) ----------
+// O aparelho guarda só um token aleatório (nunca a senha): ver js/clientAccess.js.
+// A tela "Meus cortes" saiu do site; o token continua servindo para o "Bem-vindo de volta".
 let me = null; // { token, client: { name, phone }, appointments, todayKey }
 
 async function loadMe(token = me?.token || readClientToken()) {
@@ -82,7 +84,7 @@ function renderServices() {
 
 const photoUrl = (b) => `${base}${b.photo}`;
 
-// Fotos de "Modelos de corte": vêm da configuração (cada demo tem as suas).
+// Fotos da "Galeria" (carrossel): vêm da configuração (cada demo tem as suas). Legenda opcional.
 function renderGallery() {
   const list = $('#gallery');
   if (!list) return;
@@ -92,9 +94,15 @@ function renderGallery() {
   }
   list.replaceChildren(
     ...CONFIG.gallery.map((g) =>
-      h('li', {}, h('img', { src: `${base}${g.src}`, width: String(g.width || 600), height: String(g.height || 800), loading: 'lazy', decoding: 'async', alt: g.alt }), h('span', { text: g.label })),
+      h(
+        'li',
+        {},
+        h('img', { src: `${base}${g.src}`, width: String(g.width || 600), height: String(g.height || 800), loading: 'lazy', decoding: 'async', draggable: 'false', alt: g.alt }),
+        g.label ? h('span', { text: g.label }) : null,
+      ),
     ),
   );
+  setupCarousel(list.closest('[data-carousel]'));
 }
 
 function renderTeam() {
@@ -339,7 +347,7 @@ function phoneError() {
   return '';
 }
 
-// O aparelho está identificado (entrou em "Meus cortes" ou acabou de marcar) com este WhatsApp?
+// O aparelho está identificado (entrou com a senha ou acabou de marcar) com este WhatsApp?
 const identifiedFor = (phone) => Boolean(me && normalizePhone(phone) && normalizePhone(phone) === me.client.phone);
 
 // Passo 1: WhatsApp (obrigatório) + serviço. O "Bem-vindo de volta" só aparece para quem já
@@ -380,7 +388,6 @@ function renderStep1() {
           if (!r.ok) return toast(r.message, 'error');
           saveClientToken(r.token, false);
           await loadMe(r.token);
-          renderMyCuts();
           state.lookup = formatPhone(me.client.phone);
           state.name = me.client.name;
           state.phone = '';
@@ -748,7 +755,7 @@ function renderStep3() {
         h('label', { for: 'bk-pin' }, `Senha (${PIN.min} a ${PIN.max} números) `, h('span', { class: 'req', 'aria-hidden': 'true', text: '*' })),
         pin,
         err('pin'),
-        h('small', { id: 'bk-pin-help', text: 'Primeira vez? Crie uma senha agora. Já marcou antes? Use a mesma. Ela abre "Meus cortes", com seus horários e histórico. Esqueceu? Peça ao barbeiro para redefinir.' }),
+        h('small', { id: 'bk-pin-help', text: 'Primeira vez? Crie uma senha agora. Já marcou antes? Use a mesma. Ela identifica você nos próximos agendamentos. Esqueceu? Peça ao barbeiro para redefinir.' }),
       ),
     );
   }
@@ -863,10 +870,10 @@ async function confirmBooking() {
     return;
   }
   state.result = { ...r.appointment, notes: sanitizeNotes(state.notes, NOTES_MAX) };
-  // O aparelho fica identificado: "Meus cortes" abre sem senha (lembrado só se marcou "Lembrar").
+  // O aparelho fica identificado para o próximo agendamento (lembrado só se marcou "Lembrar").
   if (r.token) {
     saveClientToken(r.token, state.remember);
-    loadMe(r.token).then(renderMyCuts).catch(() => {});
+    loadMe(r.token).catch(() => {});
   }
   goTo('done');
 }
@@ -884,7 +891,7 @@ function renderDone() {
       h('p', { class: 'done__line' }, h('strong', { text: `${dayLabel(a.dateKey)} às ${a.time}` })),
       h('p', { class: 'done__line', text: `${service.label} com ${barberName(a.barberId)} · ${service.duration} min` }),
       a.notes ? h('p', { class: 'done__notes' }, h('strong', { text: 'Observações: ' }), h('span', { text: a.notes })) : null,
-      h('p', { class: 'note' }, `Pronto, ${firstName(a.clientName || state.name)}. Seus horários ficam em `, h('button', { class: 'linklike', type: 'button', onclick: () => (dialog.close(), openMyCuts()) }, 'Meus cortes'), '.'),
+      h('p', { class: 'note', text: `Pronto, ${firstName(a.clientName || state.name)}. Te esperamos no horário.` }),
       notifyBarber(a, service),
     ),
   );
@@ -908,145 +915,6 @@ function notifyBarber(a, service) {
   );
 }
 
-// ---------- Meus cortes (janela) ----------
-// A página não mostra "Meus cortes": os botões [data-mycuts] abrem a janela #mycuts,
-// com o login (WhatsApp + senha) e, depois de entrar, os próximos horários e o histórico.
-const cutsDialog = $('#mycuts');
-const cutsBody = $('#my-cuts');
-
-function openMyCuts() {
-  if (dialog.open) dialog.close();
-  safeRender('#my-cuts', renderMyCuts, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
-  if (!cutsDialog.open) cutsDialog.showModal();
-  cutsBody.scrollTop = 0;
-  focusMyCuts();
-}
-
-// Foco no primeiro campo do login; logado, no título da janela (sem abrir o teclado no celular).
-function focusMyCuts() {
-  const field = cutsBody.querySelector('#mc-phone');
-  if (field) field.focus({ preventScroll: true });
-  else cutsDialog.querySelector('.booking__close')?.focus({ preventScroll: true });
-}
-
-cutsDialog.querySelector('[data-close]').append(icon('close', 22));
-cutsDialog.querySelector('[data-close]').addEventListener('click', () => cutsDialog.close());
-// Clique no fundo escuro fecha (como Esc).
-cutsDialog.addEventListener('click', (e) => {
-  if (e.target === cutsDialog) cutsDialog.close();
-});
-for (const btn of document.querySelectorAll('[data-mycuts]')) btn.addEventListener('click', openMyCuts);
-
-const CLIENT_STATUS = { marcado: 'Marcado', atendido: 'Atendido', cancelado: 'Cancelado', faltou: 'Falta' };
-const fullDate = (key) => {
-  const d = parseDateKey(key);
-  return `${WEEKDAYS[d.getDay()]}, ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
-};
-
-function cutItem(a) {
-  const sum = servicesSummary(a.services);
-  return h(
-    'li',
-    { class: `cut cut--${a.status}` },
-    h('div', { class: 'cut__when' }, h('strong', { text: fullDate(a.dateKey) }), h('span', { text: `${a.time} às ${endTime(a.time, a.duration)}` })),
-    h('p', { class: 'cut__what', text: sum.label }),
-    h('span', { class: `tag cut__status cut__status--${a.status}`, text: CLIENT_STATUS[a.status] || a.status }),
-    a.notes ? h('p', { class: 'cut__notes' }, h('span', { class: 'cut__notes-label', text: 'Observações: ' }), h('span', { text: a.notes })) : null,
-  );
-}
-
-function renderMyCuts() {
-  const box = $('#my-cuts');
-  if (!box) return;
-  if (!store) return fill(box, loadingBox('Carregando…'));
-  // O texto "Entre com o WhatsApp e a senha" só aparece antes de entrar.
-  const lead = $('.mycuts-dlg__lead');
-  if (lead) lead.hidden = Boolean(me);
-  if (!me) return renderMyCutsLogin(box);
-  const today = me.todayKey || store.todayKey;
-  const list = me.appointments || [];
-  const upcoming = list.filter((a) => a.status === 'marcado' && a.dateKey >= today).sort((a, b) => (a.dateKey + a.time).localeCompare(b.dateKey + b.time));
-  const past = list.filter((a) => !(a.status === 'marcado' && a.dateKey >= today)).sort((a, b) => (b.dateKey + b.time).localeCompare(a.dateKey + a.time));
-  fill(
-    box,
-    h(
-      'div',
-      { class: 'mycuts__who' },
-      h('p', {}, 'Olá, ', h('strong', { text: firstName(me.client.name) }), '!'),
-      h('button', { class: 'btn btn--sm mycuts__logout', type: 'button', onclick: logoutClient }, 'Sair'),
-    ),
-    h('h3', { class: 'mycuts__h', text: `Próximos (${upcoming.length})` }),
-    upcoming.length ? h('ul', { class: 'cuts' }, ...upcoming.map(cutItem)) : h('p', { class: 'mycuts__empty' }, 'Nenhum horário marcado. ', h('button', { class: 'linklike', type: 'button', onclick: () => (cutsDialog.close(), openBooking({})) }, 'Agendar agora')),
-    h('h3', { class: 'mycuts__h', text: `Anteriores (${past.length})` }),
-    past.length ? h('ul', { class: 'cuts' }, ...past.map(cutItem)) : h('p', { class: 'mycuts__empty', text: 'Nada por aqui ainda.' }),
-  );
-}
-
-function renderMyCutsLogin(box) {
-  const err = h('p', { class: 'field-error', id: 'mc-error', role: 'alert' });
-  const phone = h('input', { class: 'input', id: 'mc-phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '(21) 99999-0000', required: true, 'aria-describedby': 'mc-error' });
-  const pin = h('input', { class: 'input', id: 'mc-pin', type: 'password', inputmode: 'numeric', autocomplete: 'current-password', pattern: '[0-9]*', maxlength: String(PIN.max), required: true, 'aria-describedby': 'mc-error mc-help', oninput: (e) => (e.target.value = e.target.value.replace(/\D/g, '').slice(0, PIN.max)) });
-  const remember = h('input', { type: 'checkbox', id: 'mc-remember' });
-  const submit = h('button', { class: 'btn btn--block mycuts__submit', type: 'submit' }, 'Ver meus cortes');
-  const form = h(
-    'form',
-    {
-      class: 'mycuts__form',
-      novalidate: true,
-      onsubmit: async (e) => {
-        e.preventDefault();
-        err.textContent = '';
-        if (!normalizePhone(phone.value)) return ((err.textContent = 'Informe seu WhatsApp com DDD.'), phone.focus());
-        if (!isValidPin(pin.value, PIN)) return ((err.textContent = `A senha tem de ${PIN.min} a ${PIN.max} números.`), pin.focus());
-        submit.disabled = true;
-        submit.replaceChildren(h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Entrando…');
-        let r;
-        try {
-          r = await store.clientLogin(phone.value, pin.value);
-          if (r.ok) {
-            saveClientToken(r.token, remember.checked);
-            await loadMe(r.token);
-          }
-        } catch {
-          r = { ok: false, message: 'Sem conexão. Confira a internet e tente de novo.' };
-        }
-        if (!r.ok || !me) {
-          submit.disabled = false;
-          submit.textContent = 'Ver meus cortes';
-          err.textContent = r.message || 'Não deu para entrar agora.';
-          pin.value = '';
-          pin.focus();
-          return;
-        }
-        renderMyCuts();
-        cutsBody.scrollTop = 0;
-        focusMyCuts();
-      },
-    },
-    h('div', { class: 'field' }, h('label', { for: 'mc-phone', text: 'Seu WhatsApp' }), phone),
-    h('div', { class: 'field' }, h('label', { for: 'mc-pin', text: 'Senha' }), pin, h('small', { id: 'mc-help', text: `A senha de ${PIN.min} a ${PIN.max} números que você criou no primeiro agendamento. Esqueceu? Peça ao barbeiro para redefinir.` })),
-    h('label', { class: 'check', for: 'mc-remember' }, remember, h('span', { text: 'Lembrar neste aparelho' })),
-    err,
-    submit,
-    ONLINE ? null : h('p', { class: 'note', text: `Na demo: ${CONFIG.demo.sampleClientPhone}, senha ${CONFIG.demo.sampleClientPin}.` }),
-  );
-  fill(box, form);
-}
-
-async function logoutClient() {
-  const token = me?.token;
-  me = null;
-  clearClientToken();
-  renderMyCuts();
-  focusMyCuts();
-  try {
-    if (token) await store.clientLogout(token);
-  } catch {
-    /* o aparelho já esqueceu o acesso */
-  }
-  toast('Você saiu de "Meus cortes" neste aparelho.');
-}
-
 // ---------- Inicialização ----------
 for (const btn of document.querySelectorAll('[data-book]')) btn.addEventListener('click', () => openBooking({}));
 
@@ -1068,7 +936,6 @@ function renderPage() {
   safeRender('#gallery', renderGallery, ONLINE ? null : resetAndRender);
   safeRender('#barbeiro .pro__info', renderTeam, ONLINE ? null : resetAndRender);
   if (store) safeRender('#hero-slots', renderHeroSlots, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
-  safeRender('#my-cuts', renderMyCuts, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
 }
 
 let ready = null;
@@ -1092,14 +959,12 @@ function init() {
       try {
         await loadMe();
       } catch {
-        /* sem conexão: "Meus cortes" mostra o formulário */
+        /* sem conexão: o agendamento segue sem o "Bem-vindo de volta" */
       }
-      safeRender('#my-cuts', renderMyCuts, ONLINE ? retryInit : resetAndRender, ONLINE ? 'Tentar de novo' : undefined);
     })
     .catch((err) => {
       console.error('[site] agenda não carregou:', err);
       fill($('#hero-slots'), errorBox('Não deu para carregar os horários.', retryInit));
-      fill($('#my-cuts'), errorBox('Não deu para carregar.', retryInit));
     });
   return ready;
 }
@@ -1111,8 +976,6 @@ mountGbaFooter({ branding, base });
 setupBarberMotion(document.querySelector('#barbeiro'));
 init();
 markReady();
-// Links antigos para /#meus-cortes abrem a janela de "Meus cortes".
-if (window.location.hash === '#meus-cortes') openMyCuts();
 
 // Outra aba (demo) ou volta para a página (online): relê a agenda e redesenha.
 let syncing = false;

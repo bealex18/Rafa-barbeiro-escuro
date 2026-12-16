@@ -1,0 +1,229 @@
+/* Seção de avaliações (estilo Google): título, resumo, cards e botão "Avalie a gente no Google".
+   Mobile primeiro. O carrossel (trilho, setas, quantos cards aparecem) é o comum: css/carousel.css. Dados em js/avaliacoes.js. */
+
+.rv {
+  --rv-beige: #d8cbb4;
+  --rv-card: #1a1a1a;
+  background: var(--bg-0);
+}
+
+/* ---------- Título ---------- */
+.rv__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  text-align: center;
+  margin-bottom: var(--s6);
+}
+.rv__title {
+  margin: 0;
+  font-size: clamp(32px, 8vw, 56px);
+  line-height: 1.05;
+}
+.rv__title-a {
+  color: var(--rv-beige);
+}
+.rv__title-b {
+  color: #fff;
+}
+.rv__line {
+  display: block;
+  width: 96px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--rv-beige);
+}
+.rv .tag--sim {
+  background: transparent;
+  border-color: #444;
+  color: #888;
+}
+
+/* ---------- Grade: resumo em cima, carrossel embaixo (celular) ---------- */
+.rv__grid {
+  display: grid;
+  gap: var(--s5);
+}
+.rv__grid > * {
+  min-width: 0;
+}
+
+.rv-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.rv-summary__word {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.rv-summary__count {
+  margin: 0;
+  font-size: 15px;
+  color: #e5e5e5;
+}
+.rv-summary__count strong {
+  color: #fff;
+}
+.rv-wordmark {
+  display: inline-flex;
+  font-family: var(--font-body);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.rv-stars {
+  display: inline-flex;
+  gap: 2px;
+  line-height: 0;
+}
+
+.rv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--rv-card);
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  min-height: 210px;
+}
+.rv-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rv-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 700;
+  color: #fff;
+  object-fit: cover;
+}
+.rv-card__who {
+  flex: 1;
+  min-width: 0;
+}
+.rv-card__name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rv-card__date {
+  display: block;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.rv-card__g {
+  flex: none;
+  line-height: 0;
+}
+.rv-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rv-card__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #e5e5e5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- Botão "Avalie a gente no Google" (ghost) ---------- */
+.rv__rate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s6);
+  text-align: center;
+}
+.rv__rate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.rv__rate-btn:hover,
+.rv__rate-btn:focus-visible {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.rv__rate-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.rv__rate-msg {
+  margin: 0;
+  max-width: 420px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* ---------- Tablet e desktop: card mais folgado ---------- */
+@media (min-width: 600px) {
+  .rv-card {
+    padding: 20px;
+  }
+  .rv-card__head {
+    gap: 12px;
+  }
+  .rv-avatar {
+    width: 44px;
+    height: 44px;
+  }
+  .rv-card__name {
+    font-size: 16px;
+  }
+}
+
+/* ---------- Desktop: resumo à esquerda, carrossel à direita ---------- */
+@media (min-width: 960px) {
+  .rv > .wrap {
+    max-width: 1280px;
+  }
+  .rv__grid {
+    grid-template-columns: 240px 1fr;
+    align-items: center;
+    gap: var(--s6);
+  }
+}
+
+/* Menos movimento: sem transição no botão. */
+@media (prefers-reduced-motion: reduce) {
+  .rv__rate-btn {
+    transition: none;
+  }
+}

@@ -42,7 +42,7 @@ test('nada de recursos/textos proibidos', () => {
 
 test('rótulos de honestidade presentes', () => {
   const site = read('index.html');
-  assert.match(site, /Depoimentos ilustrativos de exemplo/);
+  assert.match(site, /Avaliações de exemplo/);
   assert.match(site, /Fotos ilustrativas/);
   assert.match(site, /Agenda simulada/);
   const painel = read('painel/index.html');
@@ -133,19 +133,29 @@ test('topo mostra o espaço da logo, não foto de pessoa', () => {
   assert.ok(!/hero-corte-perfil/.test(html));
 });
 
-test('galeria vem da config: 3 fotos com src, alt e rótulo, arquivos existem', () => {
-  assert.equal(CONFIG.gallery.length, 3);
-  assert.deepEqual(CONFIG.gallery.map((g) => g.label), ['Social liso', 'Cacheado no topo', 'Crespo baixo']);
-  assert.match(read('index.html'), /id="gallery-title"[^>]*>Modelos de corte</);
-  assert.ok(!/Todo tipo de cabelo/.test(read('index.html')));
+test('galeria vem da config: fotos com src, alt, tamanho e legenda opcional; arquivos existem', () => {
+  assert.ok(CONFIG.gallery.length >= 6);
+  assert.deepEqual(CONFIG.gallery.slice(0, 3).map((g) => g.src), ['assets/img/galeria/galeria-01.webp', 'assets/img/galeria/galeria-02.webp', 'assets/img/galeria/galeria-03.webp']);
+  const html = read('index.html');
+  assert.match(html, /id="gallery-title"[^>]*>Galeria</);
+  assert.ok(!/Modelos de corte/.test(html));
+  assert.match(html, /aria-label="Fotos anteriores"/);
+  assert.match(html, /aria-label="Próximas fotos"/);
+  assert.ok(!/Todo tipo de cabelo/.test(html));
   for (const g of CONFIG.gallery) {
     assert.match(g.src, /^assets\/img\/.+\.webp$/);
     assert.ok(statSync(join(root, g.src)).size <= 150 * 1024, g.src);
     assert.ok(g.alt.length > 15, g.src);
+    assert.ok(g.width > 0 && g.width <= 900 && g.height > g.width, `${g.src}: retrato, até 900px`);
+    assert.ok(g.label == null || typeof g.label === 'string', g.src);
   }
-  assert.equal(new Set(CONFIG.gallery.map((g) => g.src)).size, 3);
-  assert.match(read('index.html'), /id="gallery"/);
-  assert.match(read('js/site.js'), /loading: 'lazy'/);
+  assert.equal(new Set(CONFIG.gallery.map((g) => g.src)).size, CONFIG.gallery.length);
+  assert.match(html, /id="gallery"/);
+  const site = read('js/site.js');
+  assert.match(site, /loading: 'lazy'/);
+  assert.match(site, /g\.label \? h\('span'/);
+  assert.match(site, /setupCarousel\(list\.closest\('\[data-carousel\]'\)\)/);
+  assert.match(read('css/escuro.css'), /\.gallery img \{[^}]*filter: grayscale\(1\)/);
   // fotos da outra demo (barbearia) não entram aqui
   for (const old of ['corte-lateral', 'corte-cacheado.webp', 'corte-crespo.webp']) assert.ok(!CONFIG.gallery.some((g) => g.src.includes(old)), old);
 });
@@ -160,12 +170,11 @@ test('palavras removidas não aparecem no código de produção', () => {
   for (const [p, src] of [...shipped, ...css]) for (const re of banned) assert.ok(!re.test(src), `${re} em ${p}`);
 });
 
-test('topo sem bairro nem cidade; bairro só no rodapé e nos depoimentos', () => {
+test('topo sem bairro nem cidade; bairro só no rodapé', () => {
   const html = read('index.html');
   const top = html.slice(html.indexOf('<header class="topbar">'), html.indexOf('<!-- Serviços -->'));
   assert.ok(!/Méier|Rio de Janeiro|data-brand="place"/.test(top));
   assert.match(html, /id="footer-address"/);
-  assert.match(html, /Carlos · Méier, RJ/);
 });
 
 test('painel: cartões do mês, busca e sem simulação/aniversariantes/fidelidade', () => {

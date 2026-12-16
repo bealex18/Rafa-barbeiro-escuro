@@ -14,8 +14,11 @@
     <link rel="stylesheet" href="css/base.css?v=10" />
     <link rel="stylesheet" href="css/site.css?v=10" />
     <link rel="stylesheet" href="css/escuro.css?v=10" />
+    <link rel="stylesheet" href="css/carousel.css?v=10" />
+    <link rel="stylesheet" href="css/avaliacoes.css?v=10" />
     <link rel="stylesheet" href="css/gba.css?v=10" />
     <script type="module" src="js/site.js?v=10"></script>
+    <script type="module" src="js/avaliacoesUI.js?v=10"></script>
     <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
     <script>
       (function () {
@@ -59,7 +62,6 @@
             <span class="topbar__name display" data-brand="name">Rafa Barbeiro</span>
           </span>
         </a>
-        <button class="btn btn--ghost topbar__mine" type="button" data-mycuts>Meus cortes</button>
         <button class="btn btn--primary topbar__cta" type="button" data-book>Agendar</button>
       </div>
     </header>
@@ -83,8 +85,6 @@
                 <span class="slot-chips__loading">Carregando horários…</span>
               </div>
             </div>
-
-            <p class="hero__mine"><button class="linklike hero__mine-btn" type="button" data-mycuts>Já marcou? Veja seus horários em <strong>Meus cortes</strong></button></p>
 
             <ol class="howto" aria-label="Como funciona">
               <li><strong>1.</strong> Escolhe o serviço</li>
@@ -111,15 +111,22 @@
         </div>
       </section>
 
-      <!-- Exemplos de corte -->
-      <section class="section" aria-labelledby="gallery-title">
+      <!-- Galeria: carrossel (js/carousel.js + css/carousel.css). Fotos vêm de js/config.js (gallery): cada demo tem as suas. -->
+      <section class="section gallery-sec" id="galeria" aria-labelledby="gallery-title">
         <div class="wrap">
           <div class="section__head">
-            <h2 id="gallery-title" class="section__title display">Modelos de corte</h2>
+            <h2 id="gallery-title" class="section__title display">Galeria</h2>
             <span class="tag tag--sim">Fotos ilustrativas</span>
           </div>
-          <!-- Fotos vêm de js/config.js (gallery): cada demo tem as suas. -->
-          <ul class="gallery" id="gallery"></ul>
+          <div class="carousel" data-carousel id="gallery-carousel">
+            <button class="carousel__arrow carousel__arrow--prev" type="button" data-carousel-prev aria-label="Fotos anteriores" disabled>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <ul class="carousel__track gallery" id="gallery" data-carousel-track role="region" aria-label="Galeria de fotos" tabindex="0"></ul>
+            <button class="carousel__arrow carousel__arrow--next" type="button" data-carousel-next aria-label="Próximas fotos">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -138,27 +145,30 @@
         </div>
       </section>
 
-      <!-- Depoimentos -->
-      <section class="section section--alt" aria-labelledby="quotes-title">
+      <!-- Avaliações (estilo Google): dados em js/avaliacoes.js, render em js/avaliacoesUI.js -->
+      <section class="section rv" id="avaliacoes" aria-labelledby="rv-title">
         <div class="wrap">
-          <div class="section__head">
-            <h2 id="quotes-title" class="section__title display">Quem corta comigo</h2>
-            <span class="tag tag--sim">Depoimentos ilustrativos de exemplo</span>
+          <header class="rv__head">
+            <h2 id="rv-title" class="rv__title display"><span class="rv__title-a">O que dizem sobre a</span> <span class="rv__title-b" data-brand="name">Rafa Barbeiro</span></h2>
+            <span class="rv__line" aria-hidden="true"></span>
+            <span class="tag tag--sim" data-rv-exemplo>Avaliações de exemplo</span>
+          </header>
+          <div class="rv__grid">
+            <div class="rv__summary" data-rv-summary></div>
+            <div class="carousel rv__carousel" data-carousel>
+              <button class="carousel__arrow carousel__arrow--prev" type="button" data-carousel-prev aria-label="Avaliações anteriores" disabled>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <ul class="carousel__track" data-carousel-track role="region" aria-label="Avaliações" tabindex="0"></ul>
+              <button class="carousel__arrow carousel__arrow--next" type="button" data-carousel-next aria-label="Próximas avaliações">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </div>
           </div>
-          <ul class="quotes">
-            <li class="quote">
-              <p>"Marquei na hora do almoço e às seis já tava sentado. Não fiquei nem cinco minutos esperando."</p>
-              <span class="quote__who">Carlos · Méier, RJ <em>(exemplo)</em></span>
-            </li>
-            <li class="quote">
-              <p>"Antes eu chegava e tinha três na frente. Agora marco o corte do sábado na quinta e pronto."</p>
-              <span class="quote__who">Anderson · Cachambi, RJ <em>(exemplo)</em></span>
-            </li>
-            <li class="quote">
-              <p>"Levo meu filho depois da escola. Marco pelo celular e o barbeiro já sabe que é corte infantil."</p>
-              <span class="quote__who">Renata · Mooca, SP <em>(exemplo)</em></span>
-            </li>
-          </ul>
+          <div class="rv__rate">
+            <a class="rv__rate-btn" href="#avaliacoes" data-rv-rate>Avalie a gente no Google</a>
+            <p class="rv__rate-msg" data-rv-msg role="status" aria-live="polite" hidden></p>
+          </div>
         </div>
       </section>
 
@@ -238,22 +248,6 @@
         <div class="booking__body" id="booking-body"></div>
         <footer class="booking__foot" id="booking-foot"></footer>
       </form>
-    </dialog>
-
-    <!-- Meus cortes: janela aberta pelos botões "Meus cortes". Entra com WhatsApp + senha e mostra próximos e anteriores (js/site.js). -->
-    <dialog class="booking mycuts-dlg" id="mycuts" aria-labelledby="mycuts-title">
-      <div class="booking__form">
-        <header class="booking__head">
-          <div>
-            <h2 id="mycuts-title" class="booking__title">Meus cortes</h2>
-            <p class="mycuts-dlg__lead">Entre com seu WhatsApp e a senha criada no primeiro agendamento para ver seus horários e o histórico.</p>
-          </div>
-          <button class="booking__close" type="button" data-close aria-label="Fechar"></button>
-        </header>
-        <div class="booking__body" id="my-cuts" aria-live="polite">
-          <p class="loading-line" role="status"><span class="spinner" aria-hidden="true"></span>Carregando…</p>
-        </div>
-      </div>
     </dialog>
 
     <noscript><p class="noscript">Ative o JavaScript para agendar.</p></noscript>

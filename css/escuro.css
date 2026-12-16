@@ -412,7 +412,7 @@ body {
   }
 }
 
-/* ---------- 3. Modelos de corte ---------- */
+/* ---------- 3. Galeria ---------- */
 section[aria-labelledby='gallery-title'] {
   /* parede escura: ruído leve (feTurbulence) + vinheta, sem imagem pesada */
   background:
@@ -420,25 +420,15 @@ section[aria-labelledby='gallery-title'] {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     var(--bg-0);
 }
-.gallery li {
-  min-width: 0;
-}
 .gallery img {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--line);
-  transition: transform 0.25s ease;
+  /* preto e branco, como o resto do site (as fotos já vêm em P&B; o filtro garante as que forem trocadas) */
+  filter: grayscale(1);
 }
 .gallery span {
   color: #ddd;
   font-size: 15px;
-}
-@media (hover: hover) and (min-width: 768px) {
-  .gallery img:hover {
-    transform: scale(1.02);
-  }
 }
 
 /* ---------- 4. Seu barbeiro: fundo preto como o resto do site ---------- */
@@ -464,27 +454,7 @@ section[aria-labelledby='gallery-title'] {
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6));
 }
 
-/* ---------- 5. Quem corta comigo ---------- */
-section[aria-labelledby='quotes-title'] {
-  background: var(--bg-1);
-}
-section[aria-labelledby='quotes-title'] .tag--sim {
-  background: transparent;
-  border-color: #444;
-  color: #888;
-}
-.quote {
-  border-left: 3px solid #444;
-}
-.quote p {
-  color: #e5e5e5;
-}
-.quote__who {
-  color: var(--text);
-}
-.quote__who em {
-  color: #888;
-}
+/* ---------- 5. Avaliações: estilos em css/avaliacoes.css ---------- */
 
 /* ---------- 6. Bora marcar? ---------- */
 .closing {
@@ -1688,115 +1658,12 @@ main section[id] {
   }
 }
 
-/* ---------- Topo: atalho para "Meus cortes" ---------- */
+/* ---------- Topo: marca à esquerda, "Agendar" à direita ---------- */
 .topbar__in {
   gap: 8px;
 }
 .topbar__brand {
   margin-right: auto;
-}
-.topbar__mine {
-  flex: none;
-  min-height: var(--tap);
-  padding: 8px 12px;
-  border-color: #444;
-  font-size: 14px;
-}
-
-/* ---------- Meus cortes (janela, no mesmo visual claro da janela de agendar) ---------- */
-.mycuts-dlg {
-  width: min(560px, calc(100vw - 16px));
-}
-.mycuts-dlg__lead {
-  margin-top: 4px;
-  font-size: 14px;
-  color: #52525b;
-}
-.mycuts__form {
-  display: grid;
-  gap: var(--s3);
-}
-.mycuts-dlg .field small,
-.mycuts-dlg .note {
-  color: #52525b;
-}
-.mycuts__who {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding-bottom: var(--s3);
-  border-bottom: 1px solid #e4e4e7;
-  font-size: 18px;
-}
-.mycuts__logout {
-  min-height: var(--tap);
-}
-.mycuts__h {
-  margin: var(--s4) 0 var(--s2);
-  font-size: 17px;
-}
-.mycuts__empty {
-  color: #52525b;
-}
-.cuts {
-  display: grid;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cut {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px var(--s3);
-  padding: var(--s3);
-  border: 1px solid #e4e4e7;
-  border-left: 4px solid #9ca3af;
-  border-radius: var(--radius);
-  background: #fafafa;
-  color: #111;
-}
-.cut--atendido {
-  border-left-color: var(--st-done);
-}
-.cut--cancelado,
-.cut--faltou {
-  border-left-color: var(--st-lost);
-}
-.cut__when {
-  display: grid;
-}
-.cut__when span,
-.cut__what {
-  color: #3f3f46;
-}
-.cut__what {
-  grid-column: 1;
-}
-.cut__status {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
-}
-.booking .cut__status--atendido {
-  border-color: #047857;
-  color: #047857;
-}
-.booking .cut__status--cancelado,
-.booking .cut__status--faltou {
-  border-color: #b91c1c;
-  color: #b91c1c;
-}
-.cut__notes {
-  grid-column: 1 / -1;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: #52525b;
-  font-size: 14px;
-}
-.cut__notes-label {
-  font-weight: 700;
 }
 
 /* ---------- Como chegar ---------- */
@@ -1836,11 +1703,14 @@ main section[id] {
   font-size: 13px;
   color: var(--text-dim);
 }
+/* Mapa padrão do Google (claro e colorido, sem filtro). Moldura: cantos arredondados e borda sutil. */
 .route__map {
   position: relative;
+  width: 100%;
+  min-width: 0;
   min-height: 260px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid #333;
+  border-radius: 16px;
   overflow: hidden;
   background: var(--bg-1);
 }
@@ -1850,8 +1720,6 @@ main section[id] {
   height: 100%;
   min-height: 260px;
   border: 0;
-  /* mapa claro escurecido para combinar com o tema */
-  filter: grayscale(0.4) invert(0.9) hue-rotate(180deg) contrast(0.9);
 }
 @media (min-width: 768px) {
   .route__grid {
@@ -1863,30 +1731,8 @@ main section[id] {
     min-height: 360px;
   }
 }
-/* No celular estreito, o atalho do topo some (fica o link no topo da página e a seção). */
-@media (max-width: 479px) {
-  .topbar__mine {
-    display: none;
-  }
-}
-.hero__mine {
-  margin-top: var(--s3);
-  font-size: 15px;
-}
-/* inline-block (não flex): mantém o espaço antes de "Meus cortes" */
-.hero__mine-btn {
-  display: inline-block;
-  min-height: var(--tap);
-  padding: 10px 0;
-  color: #e5e5e5;
-  font: inherit;
-  font-weight: 400;
-}
 .route__btn span {
   text-align: left;
-}
-.mycuts__submit {
-  min-height: 52px;
 }
 
 /* ---------- Painel: observação do cliente ---------- */
