@@ -1,0 +1,81 @@
+/* Tokens visuais: "barbearia de rua", versão simples.
+   Preto, branco e cinza. Amarelo só no botão de agendar; vermelho só para alerta. */
+
+@font-face {
+  font-family: 'Anton';
+  src: url('../assets/fonts/anton-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-latin-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-latin-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/inter-latin-800.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Paleta */
+  --black: #111111;
+  --white: #ffffff;
+  --offwhite: #f4f1ea; /* só apoio, nunca fundo principal */
+  --yellow: #ffd400;
+  --red: #d62828;
+  --pole-blue: #1d3fbf;
+  --gray-700: #3a3a3a;
+  --gray-500: #666666;
+  --gray-300: #cfcfcf;
+  --gray-200: #e2e2e2;
+  --gray-100: #f2f2f2;
+  --line: #dcdcdc;
+  --ok: #157a3a;
+
+  /* Tipografia */
+  --font-display: 'Anton', 'Impact', 'Haettenschweiler', 'Arial Narrow Bold', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* Forma */
+  --border: 2px solid var(--black);
+  --border-thin: 1.5px solid var(--black);
+  --border-soft: 1px solid var(--line);
+  --radius: 4px;
+
+  /* Espaços */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+
+  /* Elementos fixos */
+  --banner-h: 40px;
+  --bottombar-h: 72px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tap: 44px;
+}

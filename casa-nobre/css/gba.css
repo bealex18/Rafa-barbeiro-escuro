@@ -1,0 +1,118 @@
+/* Selo "Desenvolvido por GBA Systems" e link dos termos (componente de js/gba.js).
+   Fica no fim do rodapé, alinhado à direita; não é fixo na tela. */
+.gba-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: #a3a3a3;
+}
+.gba-foot__terms {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gba-foot__terms:hover {
+  color: #ffffff;
+}
+.gba {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  color: #a3a3a3;
+  text-decoration: none;
+  transition: transform 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.gba__logo {
+  flex: none;
+  display: block;
+  border-radius: 7px;
+}
+.gba__text strong {
+  color: #e5e5e5;
+  font-weight: 700;
+  transition: color 0.25s ease;
+}
+.gba__bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.gba:hover,
+.gba:focus-visible,
+.gba.is-play {
+  transform: translateY(-3px);
+  color: #e5e5e5;
+  border-color: rgba(45, 212, 191, 0.6);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.gba:hover .gba__text strong,
+.gba:focus-visible .gba__text strong,
+.gba.is-play .gba__text strong {
+  color: #2dd4bf;
+}
+/* As 3 barras crescem em sequência */
+.gba:hover .gba__bar,
+.gba:focus-visible .gba__bar,
+.gba.is-play .gba__bar {
+  animation: gba-grow 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.gba:hover .gba__bar--2,
+.gba:focus-visible .gba__bar--2,
+.gba.is-play .gba__bar--2 {
+  animation-delay: 0.08s;
+}
+.gba:hover .gba__bar--3,
+.gba:focus-visible .gba__bar--3,
+.gba.is-play .gba__bar--3 {
+  animation-delay: 0.16s;
+}
+@keyframes gba-grow {
+  0% {
+    transform: scaleY(0.3);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+/* Fundo claro (página com rodapé claro) */
+.gba-foot--light {
+  color: #555555;
+  border-top-color: #dcdcdc;
+}
+.gba-foot--light .gba {
+  color: #555555;
+  border-color: #dcdcdc;
+}
+.gba-foot--light .gba__text strong {
+  color: #111111;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gba,
+  .gba__text strong {
+    transition: none;
+  }
+  .gba:hover,
+  .gba:focus-visible,
+  .gba.is-play {
+    transform: none;
+  }
+  .gba .gba__bar {
+    animation: none !important;
+  }
+}

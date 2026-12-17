@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{casa} · Termos de Serviço · Demonstração</title>
+    <meta name="theme-color" content="#111111" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/site.css" />
+    <link rel="stylesheet" href="../css/escuro.css" />
+    <link rel="stylesheet" href="../css/gba.css" />
+    <link rel="stylesheet" href="../css/casa.css" />
+    <script type="module" src="../js/termos.js"></script>
+  </head>
+  <body class="site terms-page">
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+    <main id="conteudo" class="terms">
+      <div class="wrap terms__wrap">
+        <p class="terms__shop display" data-casa="nome"></p>
+        <h1 class="terms__title display">Termos de Serviço</h1>
+        <p class="terms__sample" role="note"><strong>Modelo de exemplo da demonstração.</strong> A barbearia deve revisar antes de usar.</p>
+
+        <section aria-labelledby="t1">
+          <h2 id="t1">1. O que é este serviço</h2>
+          <p>Este site serve para marcar horário na <span data-casa="nome"></span> pelo celular. Você escolhe o serviço, o barbeiro (ou "sem preferência"), o dia e o horário, e o horário fica reservado para você.</p>
+        </section>
+        <section aria-labelledby="t2">
+          <h2 id="t2">2. Agendamento</h2>
+          <p>Para marcar, pedimos seu nome e seu WhatsApp. O horário só fica confirmado quando aparece a tela "Horário marcado!". Se algo mudar do nosso lado (por exemplo, troca de barbeiro), avisamos pelo WhatsApp informado.</p>
+        </section>
+        <section aria-labelledby="t3">
+          <h2 id="t3">3. Atrasos e cancelamento</h2>
+          <p>A tolerância de atraso é de <strong>10 minutos</strong>. Se não puder vir, cancele ou remarque com pelo menos <strong>2 horas</strong> de antecedência, pelo WhatsApp da casa.</p>
+        </section>
+        <section aria-labelledby="t4">
+          <h2 id="t4">4. Seus dados (LGPD)</h2>
+          <ul>
+            <li><strong>O que coletamos:</strong> nome, WhatsApp, observações que você escrever e o histórico dos seus horários.</li>
+            <li><strong>Quem vê:</strong> o dono da casa vê a agenda inteira; cada barbeiro vê só os horários e os clientes dele.</li>
+            <li><strong>O que não fazemos:</strong> não vendemos nem passamos seus dados para outras empresas.</li>
+            <li><strong>Exclusão:</strong> peça pelo WhatsApp da casa (<span data-casa="whatsapp"></span>) com o número usado no agendamento. Apagamos em até 15 dias.</li>
+          </ul>
+        </section>
+        <section aria-labelledby="t5">
+          <h2 id="t5">5. Contato</h2>
+          <p><span data-casa="nome"></span> · <span data-casa="endereco"></span></p>
+          <p>WhatsApp: <span data-casa="whatsapp"></span> <em>(fictício na demonstração)</em></p>
+        </section>
+        <p class="terms__dev">Sistema desenvolvido por GBA Systems.</p>
+      </div>
+    </main>
+    <footer class="footer footer--terms"><div data-gba-footer></div></footer>
+  </body>
+</html>

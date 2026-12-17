@@ -1,0 +1,10 @@
+{
+  "name": "Painel da barbearia",
+  "short_name": "Painel",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [{ "src": "../assets/img/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

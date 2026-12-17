@@ -1,0 +1,1884 @@
+/* Visual escuro (branch visual-escuro). Carregado depois dos outros CSS, no site e no painel.
+   Só aparência: nenhum texto, fluxo ou dado muda aqui.
+   Amarelo (--accent) só no botão principal de agendar, no "PRIMEIRO" do título e em ações principais. */
+
+:root {
+  --bg-0: #111111; /* fundo principal */
+  --bg-1: #161616; /* seções alternadas, cartões do painel */
+  --bg-2: #1b1b1b; /* modais e etiquetas */
+  --line: #2a2a2a; /* linhas e bordas (substitui a cinza clara do tema antigo) */
+  --text: #ffffff;
+  --text-dim: #9a9a9a;
+  --accent: #ffd400;
+  --danger: #e5322d;
+  /* Cinza claro dos cartões "Marcado" e dos botões claros do painel (no lugar do branco).
+     Texto #111 sobre #D4D7DC: contraste 13:1. */
+  --paper: #d4d7dc;
+  --paper-ink: #111111;
+  /* Sistema de cores de status (site, painel e janela Valores) */
+  --st-done: #34d399; /* atendido: dinheiro já com o barbeiro */
+  --st-sched: #9ca3af; /* agendado: a receber */
+  --st-lost: #ef4444; /* cancelou ou faltou */
+  --st-new: #ffd400; /* novo pelo site */
+  --border-soft: 1px solid var(--line);
+  --red: var(--danger);
+}
+
+body {
+  background: var(--bg-0);
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline-color: var(--accent);
+}
+
+/* ---------- Barra de demonstração (texto e rótulos iguais, só cor) ---------- */
+.demo-banner {
+  background: var(--bg-1);
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+.demo-banner__btn {
+  color: var(--text);
+  border-color: #555;
+}
+.demo-banner__btn:hover {
+  border-color: var(--text);
+}
+/* "Painel do barbeiro": o botão mais claro da barra */
+.demo-banner__panel {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--paper-ink);
+}
+.demo-banner__panel:hover {
+  background: #e6e8eb;
+  border-color: #e6e8eb;
+}
+
+/* ---------- Botões ---------- */
+.btn {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--text);
+}
+.btn--primary {
+  background: var(--accent);
+  color: #111;
+  border-color: var(--accent);
+}
+.btn--primary:hover {
+  background: #ffe033;
+}
+.btn--dark {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-color: var(--paper);
+}
+.btn--dark:hover {
+  background: #e3e5e8;
+}
+.btn--danger {
+  border-color: var(--danger);
+  color: #ff6b66; /* vermelho mais claro no texto para passar 4,5:1 no escuro */
+}
+
+/* ---------- Etiquetas ---------- */
+.tag {
+  border-color: #444;
+  color: #bbb;
+}
+.tag--sim {
+  background: var(--bg-2);
+  border: 1px dashed #444;
+  color: #aaa;
+}
+.tag--red {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.tag--yellow {
+  background: var(--bg-2);
+  border-color: #444;
+  color: #ddd;
+}
+
+/* ---------- Toasts ---------- */
+.toast {
+  background: var(--bg-2);
+  color: var(--text);
+  border-color: var(--line);
+  border-left-color: var(--text);
+}
+.toast--error {
+  border-left-color: var(--danger);
+}
+
+/* =====================================================================
+   SITE DO CLIENTE
+   ===================================================================== */
+
+.skip {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: var(--text);
+}
+
+/* Topo */
+.topbar {
+  background: var(--bg-0);
+}
+.topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topbar__text {
+  display: grid;
+  min-width: 0;
+}
+.topbar__logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.topbar__place {
+  color: var(--text-dim);
+}
+
+/* ---------- 1. Bloco inicial ---------- */
+.hero {
+  position: relative;
+  background: var(--bg-0);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.hero__title {
+  color: var(--text);
+}
+.hero__line {
+  display: block;
+  overflow: hidden; /* máscara da subida; folga em cima para os acentos (Ê, É) */
+  padding: 0.16em 0 0.04em;
+  margin-top: -0.16em;
+}
+.hero__line > span {
+  display: block;
+}
+.hero__accent {
+  color: var(--accent);
+}
+.hero__lead {
+  margin-top: 18px; /* respiro entre título e texto */
+  color: #e5e5e5;
+}
+.hero__cta {
+  min-height: 64px;
+  font-size: 20px;
+  padding: 16px 32px;
+  box-shadow: 0 0 28px rgba(255, 212, 0, 0.18);
+  transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.12s ease;
+}
+.hero__cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 34px rgba(255, 212, 0, 0.28);
+}
+.hero__slots-title {
+  color: var(--text);
+}
+.slot-chip {
+  background: var(--bg-1);
+  border-color: #333;
+  color: var(--text);
+}
+.slot-chip:hover {
+  border-color: var(--text);
+}
+.slot-chip__day,
+.slot-chip__who {
+  color: #bbb;
+}
+.slot-chips__loading,
+.slot-chips__empty {
+  color: var(--text-dim);
+}
+
+/* Passos 1, 2, 3: círculo sem preenchimento */
+.howto {
+  gap: 8px var(--s5);
+  color: var(--text-dim);
+}
+.howto li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.howto strong {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid #666;
+  border-radius: 50%;
+  background: transparent;
+  color: #ddd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Cadeira + logo. A cadeira entra como fundo, fundida no preto pelos gradientes. */
+.hero__logo {
+  position: relative;
+  margin: 0;
+  min-height: 300px;
+  background:
+    linear-gradient(90deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 30%),
+    linear-gradient(0deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 22%),
+    linear-gradient(180deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 14%),
+    linear-gradient(270deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 10%),
+    url('../assets/img/hero-cadeira.webp') right bottom / auto 100% no-repeat;
+}
+.hero__logo img {
+  position: relative;
+  width: 150px;
+  height: auto;
+  margin: 12px 0 0 4px;
+}
+.hero__logo img[data-brand-placeholder] {
+  width: 132px;
+}
+
+@media (min-width: 900px) {
+  .hero__grid {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: stretch;
+    min-height: min(720px, calc(100svh - 120px));
+  }
+  .hero__text {
+    align-self: center;
+  }
+  .hero__logo {
+    justify-self: stretch;
+    align-self: stretch;
+    min-height: 560px;
+    margin-right: calc(-1 * var(--s4)); /* a imagem encosta na borda da página */
+    background:
+      linear-gradient(90deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 28%),
+      linear-gradient(270deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 14%),
+      linear-gradient(0deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 16%),
+      linear-gradient(180deg, var(--bg-0) 0%, rgba(17, 17, 17, 0) 22%),
+      url('../assets/img/hero-cadeira.webp') right bottom / auto 100% no-repeat;
+  }
+  .hero__logo img {
+    width: clamp(180px, 17vw, 240px);
+    margin: 8% 0 0 2%;
+    justify-self: auto;
+  }
+  .hero__logo img[data-brand-placeholder] {
+    width: clamp(160px, 15vw, 220px);
+  }
+}
+
+/* Animação de entrada (uma vez, ~1,8 s). Cartões de horário e cabeçalho aparecem de imediato. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__line > span {
+    transform: translateY(105%);
+    animation: hero-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  }
+  .hero__line:nth-child(1) > span { animation-delay: 0s; }
+  .hero__line:nth-child(2) > span { animation-delay: 0.12s; }
+  .hero__line:nth-child(3) > span { animation-delay: 0.24s; }
+  .hero__line:nth-child(4) > span { animation-delay: 0.36s; }
+
+  /* "PRIMEIRO" fica amarelo com varredura da esquerda para a direita (texto nítido, sem filtro) */
+  .hero__accent {
+    color: transparent;
+    background: linear-gradient(90deg, var(--accent) 50%, var(--text) 50%) 100% 0 / 200% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: hero-sweep 0.4s ease-out 0.96s forwards;
+  }
+
+  .hero__lead,
+  .hero__cta {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: hero-in 0.4s ease-out 1.3s forwards;
+  }
+  .hero__cta {
+    animation:
+      hero-in 0.4s ease-out 1.38s forwards,
+      hero-glow 0.9s ease-in-out 1.8s 1;
+  }
+}
+@keyframes hero-rise {
+  to { transform: translateY(0); }
+}
+@keyframes hero-sweep {
+  to { background-position: 0 0; }
+}
+@keyframes hero-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hero-glow {
+  50% { box-shadow: 0 0 46px rgba(255, 212, 0, 0.45); }
+}
+
+/* ---------- Seções ---------- */
+.section {
+  background: var(--bg-0);
+}
+.section__title,
+.closing__title {
+  color: var(--text);
+}
+
+/* ---------- 2. Serviços ---------- */
+/* A foto (toalha, pente e máquina) fica numa camada à direita, com as bordas sumindo no fundo. */
+#servicos {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-1);
+}
+#servicos::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  background: url('../assets/img/servicos-banner.webp') 72% center / cover no-repeat;
+  opacity: 0.22;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 75%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 75%, transparent 100%);
+  pointer-events: none;
+}
+#servicos > .wrap {
+  position: relative;
+}
+.service-list {
+  border-top: 1px solid var(--line);
+}
+.service-row {
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.service-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.service-row__name {
+  color: var(--text);
+}
+.service-row__dur {
+  color: var(--text-dim);
+}
+.service-row__desc {
+  color: #bbb;
+}
+.service-row__btn {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--text);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.service-row__btn:hover,
+.service-row:hover .service-row__btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #111;
+}
+@media (min-width: 1024px) {
+  /* Lista à esquerda; a toalha e a máquina ficam à direita, longe dos botões. */
+  #servicos::before {
+    width: 50%;
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 38%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    mask-composite: intersect;
+  }
+  #servicos .service-list,
+  #servicos .section__title {
+    max-width: 620px;
+  }
+}
+
+/* ---------- 3. Galeria ---------- */
+section[aria-labelledby='gallery-title'] {
+  /* parede escura: ruído leve (feTurbulence) + vinheta, sem imagem pesada */
+  background:
+    radial-gradient(ellipse at center, rgba(17, 17, 17, 0) 40%, rgba(0, 0, 0, 0.55) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--bg-0);
+}
+.gallery img {
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  /* preto e branco, como o resto do site (as fotos já vêm em P&B; o filtro garante as que forem trocadas) */
+  filter: grayscale(1);
+}
+.gallery span {
+  color: #ddd;
+  font-size: 15px;
+}
+
+/* ---------- 4. Seu barbeiro: fundo preto como o resto do site ---------- */
+.pro {
+  background: var(--bg-0);
+  color: var(--text);
+}
+.pro .tag--sim {
+  background: transparent;
+  border-color: #444;
+  color: #888;
+}
+.pro .pro__eyebrow {
+  color: var(--text-dim);
+}
+.pro .pro__bg-name {
+  color: #1d1d1d; /* marca d'água bem sutil */
+}
+.pro .pro__info {
+  border-top-color: var(--line);
+}
+.pro .pro__photo {
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6));
+}
+
+/* ---------- 5. Avaliações: estilos em css/avaliacoes.css ---------- */
+
+/* ---------- 6. Bora marcar? ---------- */
+.closing {
+  background: var(--bg-0);
+  border-top: 1px solid var(--line);
+}
+.closing .btn--primary {
+  min-height: 64px;
+  font-size: 20px;
+  padding: 16px 32px;
+  box-shadow: 0 0 28px rgba(255, 212, 0, 0.18);
+  transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.12s ease;
+}
+.closing .btn--primary:hover {
+  transform: translateY(-1px);
+}
+
+/* ---------- Rodapé ---------- */
+.footer {
+  background: var(--bg-0);
+  border-top: 1px solid var(--line);
+}
+.footer__label,
+.footer__note,
+.footer__demo {
+  color: var(--text-dim);
+}
+.footer__demo {
+  border-top-color: var(--line);
+}
+.footer__reset {
+  border-color: #444;
+}
+
+/* ---------- Barra fixa inferior (celular) ---------- */
+@media (max-width: 767px) {
+  .bottombar {
+    background: var(--bg-0);
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* O modal de agendamento continua claro (fluxo não foi alterado): só garante texto escuro nele. */
+dialog {
+  color: #111;
+}
+
+/* =====================================================================
+   PAINEL DO BARBEIRO
+   ===================================================================== */
+
+body.painel {
+  background: var(--bg-0);
+}
+
+/* Tela de entrada (PIN) */
+.gate {
+  background: var(--bg-0);
+}
+.gate__card {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.gate__brand,
+.gate__note {
+  color: var(--text-dim);
+}
+.gate__pin-hint {
+  background: var(--bg-2);
+  color: var(--text);
+}
+.gate__dots span {
+  border-color: var(--text);
+}
+.gate__dots span.is-on {
+  background: var(--text);
+}
+.gate__error {
+  color: #ff6b66;
+}
+.keypad__key {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: #3a3a3a;
+}
+.keypad__key--del {
+  background: var(--bg-2);
+}
+.keep {
+  color: #ddd;
+}
+
+/* Topo */
+.ptop {
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--line);
+}
+.ptop__sub,
+.ptop__clock {
+  color: var(--text-dim);
+}
+.ptop__clock {
+  border-color: #444;
+}
+.ptop__btn {
+  border-color: #444;
+}
+.closed-note {
+  background: var(--bg-1);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* Cartões */
+.card,
+.kpi {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.card__lead,
+.card__note,
+.kpi__label,
+.agenda__day,
+.config__reset small {
+  color: var(--text-dim);
+}
+.kpi__value {
+  color: var(--text);
+}
+.kpi--alert .kpi__value {
+  color: var(--danger);
+}
+
+/* Abas de dia e de barbeiro: escuras; ativa branca com texto preto */
+.day-btn,
+.seg__btn {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: #333;
+}
+.seg {
+  border-color: #333;
+}
+.seg__btn {
+  border-right-color: #333;
+}
+.day-btn[aria-pressed='true'],
+.seg__btn[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: #111;
+}
+
+/* Legenda adaptada às cores novas */
+.legend {
+  color: #bbb;
+}
+.legend__sw {
+  border-color: #444;
+}
+.legend__sw--marcado {
+  background: var(--paper);
+  border: 1px solid var(--paper);
+  border-left: 4px solid var(--st-sched);
+}
+.legend__sw--novo {
+  background: var(--paper);
+  border: 2px solid var(--st-new);
+}
+.legend__sw--atendido {
+  background: #1f2a25;
+  border: 1px solid #2f3a35;
+  border-left: 4px solid var(--st-done);
+}
+.legend__sw--perdido {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--st-lost);
+}
+.legend__sw--livre {
+  background: var(--bg-1);
+  border: 1px dashed #555;
+}
+
+/* Tabela */
+.table-wrap {
+  border: 1px solid var(--line);
+}
+.sched th,
+.sched td {
+  border-bottom-color: #222;
+  border-right-color: #222;
+}
+.sched thead th {
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+.sched__corner,
+.sched__bname small {
+  color: var(--text-dim);
+}
+.sched__time {
+  background: var(--bg-1);
+  color: var(--text);
+}
+tr.is-past .sched__time,
+tr.is-break > th {
+  color: #8a8a8a;
+}
+.sched__now {
+  color: #ff6b66;
+}
+tr.is-now > th,
+tr.is-now > td {
+  border-top-color: var(--danger);
+}
+.sched__cell--break {
+  background: #141414;
+  color: #8a8a8a;
+}
+.sched__muted {
+  color: #8a8a8a;
+}
+
+/* Horário livre: discreto */
+.fit-btn {
+  background: var(--bg-1);
+  border: 1px dashed #333;
+  color: #8a8a8a; /* #777 do pedido ficava abaixo de 4,5:1; #8a8a8a é o mais próximo que passa */
+}
+.fit-btn:hover,
+.fit-btn:focus-visible {
+  border-color: #777;
+  color: #cfcfcf;
+}
+
+/* Cliente marcado (a receber): cinza claro suave, o elemento mais claro da tela */
+.appt {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid var(--paper);
+  border-left: 4px solid #6b7280;
+}
+.appt:hover {
+  border-color: #e3e5e8;
+  border-left-color: #6b7280;
+}
+.appt__name {
+  font-weight: 800;
+  color: var(--paper-ink);
+}
+.appt__meta {
+  color: #2b2f36;
+}
+.appt .tag {
+  border-color: #8b9099;
+  color: #2b2f36;
+}
+/* Novo pelo site: amarelo (o vermelho fica só para cancelado e falta) */
+.tag--new,
+.appt .tag--new {
+  background: var(--st-new);
+  border-color: var(--st-new);
+  color: #111;
+  font-weight: 800;
+}
+.appt--new {
+  border: 2px solid var(--st-new);
+  border-left: 6px solid var(--st-new);
+}
+/* Atendido (já recebido): escuro com faixa verde */
+.appt--atendido {
+  background: #1f2a25;
+  border-color: #2f3a35;
+  border-left-color: var(--st-done);
+  color: #cfd8d3;
+}
+.appt--atendido .appt__name,
+.appt--atendido .appt__meta {
+  color: #cfd8d3;
+}
+.status--atendido,
+.appt--atendido .tag {
+  background: transparent;
+  color: var(--st-done);
+  border-color: var(--st-done);
+}
+.status--marcado {
+  color: #d1d5db; /* na ficha e na busca (fundo escuro) */
+  border-color: var(--st-sched);
+}
+.appt .status--marcado {
+  color: var(--paper-ink);
+}
+
+/* Faltou / cancelado: apagados, riscados, etiqueta vermelha */
+.closed-line {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  color: #8a8a8a;
+}
+.status--faltou,
+.status--cancelado {
+  background: var(--st-lost);
+  border-color: var(--st-lost);
+  color: #fff;
+}
+.closed-line {
+  border-left: 4px solid var(--st-lost);
+}
+
+/* Detalhe e diálogos */
+.fit {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.fit__head,
+.fit__foot {
+  border-color: var(--line);
+}
+.fit__sub,
+.detail dt {
+  color: var(--text-dim);
+}
+.fit .btn--dark {
+  /* "Concluir atendimento" */
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #111;
+}
+.fit .btn--dark:hover {
+  background: #ffe033;
+}
+.fit .btn--ghost {
+  border-color: #555;
+  color: var(--text);
+}
+.fit .field small {
+  color: var(--text-dim);
+}
+.fit .input {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: #555;
+}
+.fit .input:focus {
+  outline-color: var(--accent);
+}
+.fit select.input option {
+  background: var(--bg-0);
+  color: var(--text);
+}
+.field-error {
+  color: #ff6b66;
+}
+
+
+/* Clientes sumidos e configurações no estilo escuro */
+.person {
+  border-bottom-color: var(--line);
+}
+.person__meta {
+  color: var(--text-dim);
+}
+.people__empty {
+  border-color: #444;
+  color: var(--text-dim);
+}
+.config__reset {
+  border-top-color: var(--line);
+}
+.config__reset .btn--danger {
+  border-color: #5a2826;
+  color: #ff8a86;
+}
+
+/* Modal de agendamento (claro) e seção do barbeiro (clara): botões e etiquetas como no tema original */
+.booking .btn {
+  background: #fff;
+  color: #111;
+  border-color: #111;
+}
+.booking .btn--primary {
+  background: var(--accent);
+  border-color: #111;
+  color: #111;
+}
+.booking .btn--dark {
+  background: #111;
+  color: #fff;
+}
+.booking .btn--ghost {
+  background: transparent;
+}
+.booking .tag {
+  border-color: var(--gray-300);
+  color: var(--gray-700);
+}
+.booking .tag--sim {
+  background: transparent;
+  color: var(--gray-500);
+}
+.booking .tag--red {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* ---------- Painel: busca ---------- */
+.search__item {
+  background: var(--bg-1);
+  border-color: var(--line);
+  color: var(--text);
+}
+.search__meta {
+  color: var(--text-dim);
+}
+.search__item:hover {
+  border-color: #555;
+}
+.search__empty {
+  border-color: #444;
+  color: var(--text-dim);
+}
+.search__input::-webkit-search-cancel-button {
+  filter: invert(1);
+}
+.search__input {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: #444;
+}
+.search__input::placeholder {
+  color: #8a8a8a;
+}
+
+/* Clientes sumidos no tema escuro (cartão #1a1a1a como os outros) */
+.absent .btn--dark {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-color: var(--paper);
+}
+.absent .btn--dark:hover {
+  background: #e3e5e8;
+}
+.card,
+.kpi {
+  background: #1a1a1a;
+}
+.load-error {
+  border-color: var(--danger);
+  color: var(--text);
+}
+
+/* Site: o cabeçalho fixo não cobre o conteúdo; o poste é um divisor fino entre o topo e o resto */
+.topbar {
+  border-bottom: 1px solid var(--line);
+}
+.pole--divider {
+  height: 4px;
+}
+main section[id] {
+  scroll-margin-top: calc(var(--banner-h, 0px) + 72px);
+}
+
+/* ---------- Seu barbeiro: reage ao mouse (js/motion.js) e ao toque ----------
+   --px/--py vão de -1 a 1 conforme o mouse na seção. Foto anda poucos pixels e cresce de leve;
+   o nome grande do fundo anda ao contrário. */
+.pro {
+  --px: 0;
+  --py: 0;
+}
+.pro .pro__photo {
+  transform: translate3d(calc(var(--px) * 10px), calc(var(--py) * 6px), 0) scale(1);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.35s ease;
+  will-change: transform;
+}
+.pro.is-hover .pro__photo {
+  transform: translate3d(calc(var(--px) * 10px), calc(var(--py) * 6px), 0) scale(1.035);
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.7));
+}
+.pro .pro__bg-name {
+  transform: translate3d(calc(var(--px) * -26px), calc(var(--py) * -10px), 0);
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.4s ease;
+}
+.pro.is-hover .pro__bg-name {
+  color: #242424;
+}
+.pro .pro__photo.is-jump {
+  animation: pro-jump 0.38s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes pro-jump {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-14px) scale(1.03);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro .pro__photo,
+  .pro .pro__bg-name,
+  .pro.is-hover .pro__photo {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------- Página /termos/ ---------- */
+.terms {
+  padding: calc(var(--banner-h, 48px) + 32px) 0 48px;
+}
+.terms__wrap {
+  max-width: 760px;
+  display: grid;
+  gap: 20px;
+}
+.terms__shop {
+  color: var(--accent);
+  font-size: 20px;
+  text-transform: uppercase;
+}
+.terms__title {
+  font-size: clamp(40px, 10vw, 64px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.terms__sample {
+  padding: 14px 16px;
+  border: 1px dashed var(--accent);
+  border-radius: 12px;
+  background: rgba(255, 212, 0, 0.08);
+}
+.terms__updated,
+.terms__dev {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.terms section {
+  display: grid;
+  gap: 8px;
+}
+.terms h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+.terms p,
+.terms li {
+  color: #d8d8d8;
+  line-height: 1.6;
+}
+.terms ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+  list-style: disc;
+}
+.footer--terms {
+  padding: 0;
+}
+
+/* ---------- Agendamento: WhatsApp obrigatório, termos e aviso ao barbeiro ---------- */
+.req {
+  color: var(--accent);
+  font-weight: 800;
+}
+.field-error:empty {
+  display: none;
+}
+.input[aria-invalid='true'] {
+  border-color: #ff6b66;
+}
+.booking__next:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.consent {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.check {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  align-items: start;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-1);
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.check input[aria-invalid='true'] {
+  outline: 2px solid #ff6b66;
+  outline-offset: 2px;
+}
+.check a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.notify {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+.notify__btn {
+  min-height: 52px;
+  gap: 8px;
+}
+.notify__sim .tag {
+  margin-right: 4px;
+}
+
+/* ---------- Painel: agenda em lista no celular ---------- */
+.mlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mlist__who {
+  padding: 4px 0 8px;
+}
+.mcard {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-areas:
+    'time main'
+    'time tags';
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.mcard__time {
+  grid-area: time;
+  display: grid;
+  align-content: start;
+  font-variant-numeric: tabular-nums;
+}
+.mcard__time strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+.mcard__time small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.mcard__main {
+  grid-area: main;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mcard__main .appt__name,
+.mcard__main .is-struck {
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcard__tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mcard--closed {
+  min-height: 52px;
+  color: #9a9a9a;
+}
+.mlist__break,
+.mlist__now,
+.mlist__empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.mlist__break {
+  background: #141414;
+  border-radius: 10px;
+  color: #8a8a8a;
+}
+.mlist__now {
+  color: #ff6b66;
+  font-weight: 800;
+  border-top: 2px solid var(--danger);
+  border-radius: 0;
+  padding-top: 6px;
+}
+.mlist__now small {
+  font-weight: 600;
+}
+.mlist__empty {
+  color: var(--text-dim);
+}
+.mlist__free {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed #333;
+  border-radius: 10px;
+}
+.mlist__free-label {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.mlist__free-label strong {
+  color: #cfcfcf;
+}
+.mlist__fits {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.fit-chip {
+  flex: none;
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 12px;
+  border: 1px dashed #555;
+  border-radius: 8px;
+  background: var(--bg-1);
+  color: #cfcfcf;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fit-chip:hover,
+.fit-chip:focus-visible {
+  border-color: #999;
+  color: #fff;
+}
+
+/* ---------- Painel: avatar e nome do barbeiro reagem ao mouse e ao toque ---------- */
+.sched__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+.sched__who .sched__avatar {
+  transition: box-shadow 0.25s ease;
+}
+.sched__who:hover,
+.sched__who.is-tap {
+  transform: translateY(-2px);
+  background: #1f1f1f;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.sched__who:hover .sched__avatar,
+.sched__who.is-tap .sched__avatar {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(255, 212, 0, 0.45);
+}
+.sched__who.is-tap {
+  animation: who-tap 0.35s ease;
+}
+@keyframes who-tap {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Busca: o cartão encontrado pisca em vermelho forte ---------- */
+.is-found {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #ff2d2d !important;
+  outline-offset: 2px;
+  animation: found-pulse 0.66s ease-in-out 3;
+}
+@keyframes found-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 45, 45, 0), inset 0 0 0 999px rgba(255, 45, 45, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 45, 45, 0.45), inset 0 0 0 999px rgba(255, 45, 45, 0.38);
+  }
+}
+.is-found-static {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #ff2d2d !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(255, 45, 45, 0.35);
+}
+
+/* Aviso de novo agendamento no painel (simulação) */
+.toast--new {
+  background: var(--st-new);
+  color: #111;
+  border-color: var(--st-new);
+  font-weight: 700;
+}
+
+/* Rodapé do painel com termos e selo */
+.pfoot {
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sched__who,
+  .sched__who .sched__avatar {
+    transition: none;
+  }
+  .sched__who:hover,
+  .sched__who.is-tap {
+    transform: none;
+    animation: none;
+  }
+}
+
+/* O modal de agendamento é claro: termos, consentimento e erros com cores para fundo claro */
+.booking .check {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+  color: #111;
+}
+.booking .check a {
+  color: #111;
+  font-weight: 700;
+}
+.booking .check input {
+  accent-color: #111;
+}
+.booking .field-error {
+  color: #b42318;
+}
+.booking .input[aria-invalid='true'],
+.booking .check input[aria-invalid='true'] {
+  border-color: #b42318;
+  outline-color: #b42318;
+}
+.booking .req {
+  color: #b42318;
+}
+
+/* ---------- Encaixe do barbeiro (janela "+ Encaixar") ---------- */
+.tag--walkin,
+.appt .tag--walkin {
+  border-style: dashed;
+  font-weight: 700;
+}
+.tag--walkin {
+  border-color: #9ca3af;
+  color: #e5e7eb;
+}
+.appt .tag--walkin {
+  border-color: #4b5563;
+  color: #1f2937;
+}
+.fitsvc {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.fitsvc__legend {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.fitsvc__count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.fitsvc__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fitsvc__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 2px solid #444;
+  border-radius: 10px;
+  background: var(--bg-0);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.fitsvc__card input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.fitsvc__card:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fitsvc__name {
+  font-weight: 700;
+}
+.fitsvc__meta {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.fitsvc__card.is-on {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+.fitsvc__card.is-on .fitsvc__meta {
+  color: #374151;
+}
+.fitsvc__card.is-on::after {
+  content: '✓';
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-weight: 800;
+}
+.fitsum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-1);
+}
+.fitsum__item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fitsum__item small {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.fitsum__item strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.fitsum__item--price strong {
+  font-size: 18px;
+  color: var(--st-done);
+}
+.fitnote {
+  /* Só aviso: neutro, sem cor de erro. O barbeiro decide e salva mesmo assim. */
+  padding: 10px 12px;
+  border: 1px solid #3a3d42;
+  border-left: 3px solid #9ca3af;
+  border-radius: 8px;
+  background: #1f2226;
+  color: #d4d7dc;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.fit .input[aria-invalid='true'] {
+  border-color: #ff6b66;
+}
+.fitdone small {
+  display: block;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.fitdone:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.fit .btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.fit__foot--sticky {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-2);
+}
+@media (max-width: 767px) {
+  /* Folha em tela cheia que sobe de baixo; confirmar fixo no rodapé. */
+  .fit--sheet {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    animation: fit-sheet-up 0.28s ease-out;
+  }
+  .fit--sheet .fit__form {
+    height: 100%;
+    max-height: 100dvh;
+  }
+  .fit--sheet .fit__head {
+    padding-top: calc(var(--s3) + env(safe-area-inset-top, 0px));
+  }
+  .fit--sheet .fit__body {
+    flex: 1 1 auto;
+  }
+  .fit--sheet .fit__foot .btn {
+    flex: 1 1 0;
+    min-height: 48px;
+  }
+  .fit--sheet .fit__foot .btn--primary {
+    flex-grow: 2;
+  }
+  .fit .input {
+    font-size: 16px;
+  }
+}
+@keyframes fit-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fit--sheet {
+    animation: none;
+  }
+  .fitsvc__card {
+    transition: none;
+  }
+}
+.fitsvc__card {
+  padding-right: 30px;
+}
+/* Um serviço por linha (nome inteiro, sem quebrar "Sobrancelha"), no celular e no computador */
+.fitsvc__grid {
+  grid-template-columns: 1fr;
+}
+.fitsvc__card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding-right: 40px;
+}
+.fitsvc__card.is-on::after {
+  top: 50%;
+  transform: translateY(-50%);
+  right: 14px;
+}
+
+/* ---------- Agenda: agendamentos sobrepostos (encaixe do barbeiro) ---------- */
+.tag--overlap,
+.appt .tag--overlap {
+  border-style: dotted;
+  border-color: #6b7280;
+  color: #374151;
+  font-weight: 700;
+}
+.sched__stack {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  height: 100%;
+}
+.sched__stack > .appt {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sched__stack .appt__name,
+.sched__stack .appt__meta {
+  overflow-wrap: anywhere;
+}
+.mlist__overlap {
+  display: grid;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 2px dotted #6b7280;
+}
+.sched__cell--overlap .closed-line,
+.sched__cell .closed-line + .appt,
+.sched__cell .closed-line + .sched__stack {
+  margin-top: 4px;
+}
+.sched__cell .closed-line + .sched__stack {
+  height: auto;
+}
+
+/* ---------- Bolinha de "agendamento novo ainda não visto" (abas de dia e de barbeiro) ---------- */
+/* Contador de app: circular, vermelho, número branco em negrito, metade para fora do canto. */
+.nbadge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 2px solid var(--bg-0); /* cor do fundo do painel: destaca do quadradinho */
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* Dia selecionado (branco): sombra escura para a bolinha não se perder no fundo claro. */
+.day-btn[aria-pressed='true'] > .nbadge {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+@media (max-width: 767px) {
+  .nbadge {
+    min-width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+}
+/* O contêiner rola na horizontal: espaço em cima e à direita para a bolinha não ser cortada. */
+.day-row {
+  padding: 12px 14px 8px 2px;
+  scroll-padding-right: 14px;
+}
+.day-btn,
+.seg__btn {
+  position: relative;
+  overflow: visible;
+}
+/* Abas de barbeiro: o .seg corta o que passa da borda; a bolinha precisa sair do canto. */
+.seg {
+  overflow: visible;
+}
+.nbadge.is-pulse {
+  animation: nbadge-pulse 0.6s ease-out 1;
+}
+@keyframes nbadge-pulse {
+  0% {
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* Dentro do dia: pontinho vermelho no cartão do agendamento novo ainda não clicado. */
+.appt,
+.mcard {
+  position: relative;
+}
+.ndot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg-0);
+  border-radius: 50%;
+  background: #ef4444;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nbadge.is-pulse {
+    animation: none;
+  }
+}
+
+/* ---------- Topo: marca à esquerda, "Agendar" à direita ---------- */
+.topbar__in {
+  gap: 8px;
+}
+.topbar__brand {
+  margin-right: auto;
+}
+
+/* ---------- Como chegar ---------- */
+.route__grid {
+  display: grid;
+  gap: var(--s5);
+}
+.route__address {
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.route__note {
+  margin-top: 6px;
+}
+.route__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.route__list li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.route__btn {
+  justify-content: space-between;
+  min-height: 52px;
+  border-color: #444;
+}
+.route__btn:hover {
+  border-color: var(--text);
+}
+.route__help {
+  margin-top: var(--s2);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+/* Mapa padrão do Google (claro e colorido, sem filtro). Moldura: cantos arredondados e borda sutil. */
+.route__map {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 260px;
+  border: 1px solid #333;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-1);
+}
+.route__map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  border: 0;
+}
+@media (min-width: 768px) {
+  .route__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: stretch;
+  }
+  .route__map,
+  .route__map iframe {
+    min-height: 360px;
+  }
+}
+.route__btn span {
+  text-align: left;
+}
+
+/* ---------- Painel: observação do cliente ---------- */
+.tag--notes,
+.appt .tag--notes {
+  background: #2b2f36;
+  border-color: #2b2f36;
+  color: #fff;
+  font-weight: 700;
+}
+.detail-notes {
+  margin-top: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--text-dim);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+}
+.detail-notes__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.detail-notes__text {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pinrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  font-size: 14px;
+}
+.pinrow .btn {
+  min-height: var(--tap);
+}
+
+/* ---------- Painel: recado no WhatsApp ---------- */
+.appt-wa {
+  border-color: #555;
+}
+.msg__to {
+  margin-bottom: var(--s3);
+}
+.msg__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.msg__kind {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 6px 14px;
+  border: 1.5px solid #555;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.msg__kind input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.msg__kind:has(input:checked) {
+  background: var(--text);
+  border-color: var(--text);
+  color: #111;
+}
+.msg__kind:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.msg__text {
+  min-height: 140px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.45;
+}
+.msg__warn,
+.msg__quiet {
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+.msg__warn {
+  border: 1px solid #555;
+  color: #e5e5e5;
+}
+.msg__quiet {
+  color: var(--text-dim);
+  border: 1px dashed #444;
+}
+
+/* ---------- Painel: atalho para o dia com agendamentos novos (30 dias de abas) ---------- */
+.agenda__new {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  margin: 0 0 var(--s2);
+  padding: 6px 12px;
+  border: 1px solid #ef4444;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.agenda__new[hidden] {
+  display: none;
+}
+.ndot.ndot--inline {
+  position: static;
+  width: 10px;
+  height: 10px;
+  border: 0;
+}
+
+/* ---------- Painel: login online e carregando ---------- */
+.gate__login {
+  display: grid;
+  gap: var(--s3);
+  text-align: left;
+}
+.gate__login .input {
+  background: var(--bg-0);
+  color: var(--text);
+  border-color: #555;
+}
+.gate__login .input:focus {
+  outline-color: var(--accent);
+}
+#boot .loading-line {
+  justify-content: center;
+  color: var(--text-dim);
+}
+#boot .load-error {
+  display: grid;
+  gap: var(--s3);
+}

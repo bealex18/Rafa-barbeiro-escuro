@@ -1,0 +1,445 @@
+/* Base compartilhada entre site e painel. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--banner-h) + 8px);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--black);
+  background: var(--white);
+  padding-top: var(--banner-h);
+  overflow-wrap: break-word;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-body);
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0;
+}
+
+/* Título condensado: só onde a identidade pede (nome, hero, títulos de seção) */
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* iOS não dá zoom em campos com 16px */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pole-blue);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--s4);
+}
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: 10px 18px;
+  border: var(--border-thin);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--black);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.15;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn--primary {
+  background: var(--yellow);
+  color: var(--black);
+  border: var(--border);
+}
+.btn--primary:hover {
+  background: #ffe033;
+}
+.btn--dark {
+  background: var(--black);
+  color: var(--white);
+}
+.btn--dark:hover {
+  background: #2a2a2a;
+}
+.btn--ghost {
+  background: transparent;
+}
+.btn--danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+.btn--big {
+  min-height: 56px;
+  font-size: 18px;
+  padding: 14px 24px;
+}
+.btn--block {
+  width: 100%;
+}
+.btn--sm {
+  min-height: var(--tap);
+  padding: 6px 12px;
+  font-size: 14px;
+  border-width: 2px;
+}
+.btn svg {
+  flex: none;
+}
+
+/* ---------- Faixa de poste de barbeiro (assinatura) ---------- */
+.pole {
+  height: 5px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--red) 0 8px,
+    var(--white) 8px 16px,
+    var(--pole-blue) 16px 24px,
+    var(--white) 24px 32px
+  );
+}
+
+/* ---------- Etiquetas ---------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--gray-300);
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gray-700);
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.tag--yellow {
+  background: var(--gray-100);
+  border-color: var(--gray-300);
+  color: var(--black);
+}
+.tag--red {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+.tag--dark {
+  background: var(--black);
+  color: var(--white);
+}
+.tag--sim {
+  background: transparent;
+  border-style: dashed;
+  color: var(--gray-500);
+}
+
+/* ---------- Barra de demonstração ----------
+   Fixa no topo e sempre visível (não recolhe ao rolar): rótulo + "Reiniciar demo" + "Painel do barbeiro". */
+.demo-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  min-height: 48px;
+  padding: 4px max(var(--s4), env(safe-area-inset-right)) 4px max(var(--s4), env(safe-area-inset-left));
+  background: var(--gray-100);
+  color: var(--black);
+  border-bottom: 1px solid var(--gray-300);
+  font-size: 13px;
+}
+.demo-banner__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.demo-banner__label strong {
+  font-weight: 700;
+}
+.demo-banner__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.demo-banner__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.demo-banner__btn .sm {
+  display: none;
+}
+.demo-banner__panel {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+}
+.demo-banner__cta {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+}
+
+@media (max-width: 767px) {
+  .demo-banner {
+    padding: 4px var(--s3);
+    gap: var(--s2);
+  }
+  .demo-banner__label {
+    font-size: 12px;
+  }
+  .demo-banner__sub,
+  .demo-banner__btn .lg {
+    display: none;
+  }
+  .demo-banner__btn .sm {
+    display: inline;
+  }
+  .demo-banner__btn {
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: 0 10px;
+  }
+  .demo-banner__cta {
+    display: none; /* contato comercial: o selo da GBA Systems no rodapé faz esse papel no celular */
+  }
+}
+
+/* ---------- Toasts (nunca cortados na borda) ---------- */
+.toasts {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--banner-h) + 12px);
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+.toast {
+  padding: 12px 16px;
+  background: var(--black);
+  color: var(--white);
+  border: 2px solid var(--black);
+  border-left: 6px solid var(--white);
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.35;
+  max-width: 100%;
+  animation: toast-in 0.18s ease-out;
+}
+.toast--error {
+  border-left-color: var(--red);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- Campos ---------- */
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label {
+  font-weight: 700;
+  font-size: 15px;
+}
+.field small {
+  color: var(--gray-500);
+  font-size: 13px;
+}
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--gray-500);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+.input:focus {
+  outline: 2px solid var(--black);
+  outline-offset: 1px;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+.field-error {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* ---------- Diálogos ---------- */
+dialog {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--black);
+  background: var(--white);
+}
+dialog::backdrop {
+  background: rgba(17, 17, 17, 0.86);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Aviso quando o JavaScript não sobe (ver script no <head>) */
+.boot-error {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  background: #e5322d;
+  color: #fff;
+  font-weight: 600;
+}
+.boot-error .btn {
+  background: #fff;
+  color: #111;
+  border-color: #fff;
+}
+
+/* ---------- Carregando (modo online) ---------- */
+.loading-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  color: var(--gray-500);
+}
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}

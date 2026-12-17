@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{casa} · Painel · Demonstração</title>
+    <meta name="theme-color" content="#111111" />
+    <link rel="icon" href="data:," />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="preload" href="../assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/painel.css" />
+    <link rel="stylesheet" href="../css/escuro.css" />
+    <link rel="stylesheet" href="../css/gba.css" />
+    <link rel="stylesheet" href="../css/casa.css" />
+    <script type="module" src="../js/painel.js"></script>
+    <script>
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          if (document.documentElement.dataset.ready || document.getElementById('boot-error')) return;
+          var box = document.createElement('div');
+          box.id = 'boot-error';
+          box.className = 'boot-error';
+          box.setAttribute('role', 'alert');
+          box.innerHTML = '<p>Não foi possível carregar a página.</p><button type="button" class="btn btn--sm" onclick="location.reload()">Recarregar</button>';
+          document.body.prepend(box);
+        }, 4000);
+      });
+    </script>
+  </head>
+  <body class="painel">
+    <!-- 1. Entrada com PIN (demo) -->
+    <section class="gate" id="gate" aria-labelledby="gate-title">
+      <div class="gate__card">
+        <div class="gate__logo" data-logo="64"></div>
+        <p class="gate__brand" data-casa="nome"></p>
+        <h1 id="gate-title" class="gate__title">Painel da barbearia</h1>
+        <p class="gate__pin-hint">PIN da demonstração: <strong>1234</strong></p>
+        <div class="gate__dots" id="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <p class="visually-hidden" id="pin-status" aria-live="polite"></p>
+        <p class="gate__error" id="pin-error" role="alert"></p>
+        <div class="keypad" id="keypad" role="group" aria-label="Teclado numérico"></div>
+        <button class="btn btn--primary btn--big btn--block" type="button" id="quick-enter">Entrar na demo (1 clique)</button>
+        <p class="gate__note">Login de demonstração. Na versão real, cada pessoa entra com o próprio e-mail e senha, e o perfil vem do login.</p>
+      </div>
+    </section>
+
+    <!-- 2. Escolha do perfil (só na demo) -->
+    <section class="gate" id="profiles" aria-labelledby="profiles-title" hidden>
+      <div class="gate__card">
+        <h1 id="profiles-title" class="gate__title">Entrar como</h1>
+        <p class="gate__pin-hint"><span class="tag tag--sim">Só na demo</span> Escolha o perfil para ver o que cada um enxerga.</p>
+        <ul class="profiles" id="profile-list"></ul>
+      </div>
+    </section>
+
+    <!-- 3. Painel -->
+    <div class="app" id="app" hidden>
+      <header class="ptop">
+        <div class="ptop__in">
+          <div class="ptop__brand">
+            <span class="ptop__name" data-casa="nomeCurto"></span>
+            <span class="ptop__sub ptop__who" id="who"></span>
+          </div>
+          <div class="ptop__actions">
+            <span class="ptop__clock" id="sim-clock"></span>
+            <button class="btn btn--sm ptop__btn" type="button" id="switch-profile">Trocar perfil</button>
+            <button class="btn btn--sm ptop__btn" type="button" id="logout">Sair</button>
+          </div>
+        </div>
+      </header>
+      <p class="closed-note" id="closed-note" hidden></p>
+
+      <nav class="ptabs" id="tabs" role="tablist" aria-label="Seções do painel"></nav>
+
+      <main id="conteudo">
+        <section class="pview" id="v-agenda" role="tabpanel" aria-labelledby="tab-agenda">
+          <section aria-labelledby="kpi-title">
+            <div class="phead">
+              <h2 id="kpi-title" class="panel-title">Resumo de hoje</h2>
+              <span class="tag tag--sim">Valores de exemplo da demo</span>
+            </div>
+            <ul class="kgrid" id="kpis"></ul>
+          </section>
+
+          <section class="card" aria-labelledby="agenda-title">
+            <div class="phead">
+              <h2 id="agenda-title" class="panel-title">Agenda</h2>
+              <div class="abar">
+                <button class="btn btn--primary" type="button" id="fit-open">+ Encaixar</button>
+              </div>
+            </div>
+            <div class="dtabs" id="day-tabs" role="group" aria-label="Dia"></div>
+            <div class="chips" id="barber-chips" role="group" aria-label="Mostrar barbeiro" hidden></div>
+            <ul class="slegend" aria-label="Legenda das cores">
+              <li><i class="sw-done"></i>Atendido</li>
+              <li><i class="sw-sched"></i>Agendado</li>
+              <li><i class="sw-lost"></i>Cancelado ou faltou</li>
+              <li><i class="sw-new"></i>Novo pelo site</li>
+            </ul>
+            <div class="cols" id="cols" tabindex="0" aria-label="Agenda do dia em colunas (role para os lados no celular)"></div>
+            <p class="card__note" id="agenda-note">Toque num cartão para abrir a ficha. Toque num espaço vazio da coluna para encaixar nesse horário.</p>
+          </section>
+
+          <section class="card" aria-labelledby="search-title">
+            <form class="search__form" id="search-form" role="search">
+              <label id="search-title" class="search__label" for="search-input">Buscar cliente</label>
+              <div class="search__row">
+                <input class="input search__input" id="search-input" type="search" autocomplete="off" placeholder="Digite o nome" />
+                <button class="btn btn--ghost search__clear" type="button" id="search-clear" hidden>Limpar</button>
+              </div>
+            </form>
+            <ul class="search__results" id="search-results" aria-live="polite" hidden></ul>
+          </section>
+        </section>
+
+        <section class="pview" id="v-faltas" role="tabpanel" aria-labelledby="tab-faltas" hidden></section>
+        <section class="pview" id="v-sumidos" role="tabpanel" aria-labelledby="tab-sumidos" hidden></section>
+        <section class="pview" id="v-valores" role="tabpanel" aria-labelledby="tab-valores" hidden></section>
+      </main>
+      <footer class="pfoot"><div data-gba-footer></div></footer>
+    </div>
+
+    <!-- Ficha do agendamento -->
+    <dialog class="fit" id="appt-dialog" aria-labelledby="appt-title">
+      <div class="fit__form">
+        <header class="fit__head">
+          <h2 id="appt-title" class="fit__title"></h2>
+          <p id="appt-sub" class="fit__sub"></p>
+        </header>
+        <div class="fit__body" id="appt-body"></div>
+        <footer class="fit__foot fit__foot--actions" id="appt-foot"></footer>
+      </div>
+    </dialog>
+
+    <!-- Encaixe -->
+    <dialog class="fit fit--sheet" id="fit-dialog" aria-labelledby="fit-title">
+      <form class="fit__form" id="fit-form" novalidate>
+        <header class="fit__head">
+          <h2 id="fit-title" class="fit__title">Encaixar</h2>
+          <p id="fit-sub" class="fit__sub"></p>
+        </header>
+        <div class="fit__body">
+          <div class="field" id="fit-barber-field">
+            <label for="fit-barber">Barbeiro</label>
+            <select class="input" id="fit-barber"></select>
+          </div>
+          <div class="field">
+            <label for="fit-time">Horário</label>
+            <select class="input" id="fit-time"></select>
+          </div>
+          <fieldset class="fitsvc">
+            <legend class="fitsvc__legend">Serviços <span class="fitsvc__count" id="fit-count" aria-live="polite"></span></legend>
+            <div class="fitsvc__grid" id="fit-services"></div>
+          </fieldset>
+          <div class="fitsum" id="fit-sum" aria-live="polite"></div>
+          <p class="fit-warn" id="fit-note" role="status" hidden></p>
+          <div class="field">
+            <label for="fit-price">Valor cobrado (R$)</label>
+            <input class="input" id="fit-price" type="text" inputmode="decimal" autocomplete="off" aria-describedby="fit-price-help" />
+            <small id="fit-price-help"></small>
+          </div>
+          <div class="field">
+            <label for="fit-name">Nome do cliente <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="fit-name" type="text" maxlength="40" autocomplete="off" list="fit-clients" required />
+            <datalist id="fit-clients"></datalist>
+          </div>
+          <div class="field">
+            <label for="fit-phone">WhatsApp (opcional)</label>
+            <input class="input" id="fit-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="(21) 99999-0000" aria-describedby="fit-phone-help" />
+            <small id="fit-phone-help">Pode deixar em branco se o cliente está sem o celular.</small>
+          </div>
+          <label class="check fitdone">
+            <input type="checkbox" id="fit-done" />
+            <span><strong>Já atendido agora</strong><small>Corte feito na hora, sem agendamento: entra como atendido (valor já recebido).</small></span>
+          </label>
+          <p class="field-error" id="fit-error" role="alert"></p>
+        </div>
+        <footer class="fit__foot fit__foot--sticky">
+          <button class="btn btn--ghost" type="button" id="fit-cancel">Voltar</button>
+          <button class="btn btn--primary" type="submit" id="fit-submit">Salvar encaixe</button>
+        </footer>
+      </form>
+    </dialog>
+  </body>
+</html>

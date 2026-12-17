@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{casa} · Agende seu horário · Demonstração</title>
+    <meta name="description" content="Demonstração comercial: site de barbearia com vários barbeiros e agendamento pelo celular." />
+    <meta name="theme-color" content="#111111" />
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/site.css" />
+    <link rel="stylesheet" href="css/escuro.css" />
+    <link rel="stylesheet" href="css/carousel.css" />
+    <link rel="stylesheet" href="css/avaliacoes.css" />
+    <link rel="stylesheet" href="css/gba.css" />
+    <link rel="stylesheet" href="css/casa.css" />
+    <script type="module" src="js/site.js"></script>
+    <script type="module" src="js/avaliacoesUI.js"></script>
+    <!-- Se o JavaScript não subir, mostra um aviso em vez de tela vazia. -->
+    <script>
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          if (document.documentElement.dataset.ready || document.getElementById('boot-error')) return;
+          var box = document.createElement('div');
+          box.id = 'boot-error';
+          box.className = 'boot-error';
+          box.setAttribute('role', 'alert');
+          box.innerHTML = '<p>Não foi possível carregar a página.</p><button type="button" class="btn btn--sm" onclick="location.reload()">Recarregar</button>';
+          document.body.prepend(box);
+        }, 4000);
+      });
+    </script>
+  </head>
+  <body class="site">
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="topbar">
+      <div class="wrap topbar__in">
+        <a class="topbar__brand" href="#topo">
+          <span class="topbar__logo casa-topbar-logo" data-logo="44"></span>
+          <span class="topbar__text">
+            <span class="topbar__name display" data-casa="nome"></span>
+          </span>
+        </a>
+        <button class="btn btn--primary topbar__cta" type="button" data-book>Agendar</button>
+      </div>
+    </header>
+
+    <main id="conteudo">
+      <section class="hero" id="topo" aria-labelledby="hero-title">
+        <div class="wrap hero__grid">
+          <div class="hero__text">
+            <h1 id="hero-title" class="hero__title display"><span class="hero__line"><span>Aqui você é</span></span> <span class="hero__line"><span>sempre o</span></span> <span class="hero__line"><span><span class="hero__accent">primeiro</span> da</span></span> <span class="hero__line"><span>cadeira.</span></span></h1>
+            <p class="hero__lead">Escolhe o barbeiro, marca pelo celular e senta na hora. Sem fila na porta.</p>
+
+            <button class="btn btn--primary btn--big hero__cta" type="button" data-book>Agendar meu horário</button>
+
+            <div class="hero__slots" aria-labelledby="slots-title">
+              <div class="hero__slots-head">
+                <h2 id="slots-title" class="hero__slots-title">Próximo horário livre de cada barbeiro</h2>
+                <span class="tag tag--sim">Agenda simulada</span>
+              </div>
+              <div class="slot-chips casa-slots" id="hero-slots">
+                <span class="slot-chips__loading">Carregando horários…</span>
+              </div>
+            </div>
+
+            <ol class="howto" aria-label="Como funciona">
+              <li><strong>1.</strong> Escolhe o serviço</li>
+              <li><strong>2.</strong> Escolhe o barbeiro</li>
+              <li><strong>3.</strong> Marca e senta</li>
+            </ol>
+          </div>
+          <figure class="hero__logo casa-hero-logo">
+            <span data-logo="300"></span>
+            <figcaption class="casa-hero-logo__cap"><span class="tag tag--sim">Logo provisória</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <div class="pole pole--divider" role="presentation"></div>
+
+      <section class="section" id="servicos" aria-labelledby="services-title">
+        <div class="wrap">
+          <h2 id="services-title" class="section__title display">Serviços</h2>
+          <ul class="service-list" id="service-list"></ul>
+          <h3 class="casa-combos__title">Combos</h3>
+          <ul class="casa-combos" id="combo-list"></ul>
+        </div>
+      </section>
+
+      <!-- Equipe: dados em js/casa.config.js (equipe) -->
+      <section class="section section--alt team" id="equipe" aria-labelledby="team-title">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="team-title" class="section__title display">Nossa equipe</h2>
+            <span class="tag tag--sim">Fotos ilustrativas</span>
+          </div>
+          <ul class="team__grid" id="team-list"></ul>
+        </div>
+      </section>
+
+      <section class="section gallery-sec" id="galeria" aria-labelledby="gallery-title">
+        <div class="wrap">
+          <div class="section__head">
+            <h2 id="gallery-title" class="section__title display">Galeria</h2>
+            <span class="tag tag--sim">Fotos ilustrativas</span>
+          </div>
+          <div class="carousel" data-carousel id="gallery-carousel">
+            <button class="carousel__arrow carousel__arrow--prev" type="button" data-carousel-prev aria-label="Fotos anteriores" disabled>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <ul class="carousel__track gallery" id="gallery" data-carousel-track role="region" aria-label="Galeria de fotos" tabindex="0"></ul>
+            <button class="carousel__arrow carousel__arrow--next" type="button" data-carousel-next aria-label="Próximas fotos">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section rv" id="avaliacoes" aria-labelledby="rv-title">
+        <div class="wrap">
+          <header class="rv__head">
+            <h2 id="rv-title" class="rv__title display"><span class="rv__title-a">O que dizem sobre a</span> <span class="rv__title-b" data-casa="nome"></span></h2>
+            <span class="rv__line" aria-hidden="true"></span>
+            <span class="tag tag--sim" data-rv-exemplo>Avaliações de exemplo</span>
+          </header>
+          <div class="rv__grid">
+            <div class="rv__summary" data-rv-summary></div>
+            <div class="carousel rv__carousel" data-carousel>
+              <button class="carousel__arrow carousel__arrow--prev" type="button" data-carousel-prev aria-label="Avaliações anteriores" disabled>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <ul class="carousel__track" data-carousel-track role="region" aria-label="Avaliações" tabindex="0"></ul>
+              <button class="carousel__arrow carousel__arrow--next" type="button" data-carousel-next aria-label="Próximas avaliações">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="rv__rate">
+            <a class="rv__rate-btn" href="#avaliacoes" data-rv-rate>Avalie a gente no Google</a>
+            <p class="rv__rate-msg" data-rv-msg role="status" aria-live="polite" hidden></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--alt route" id="endereco" aria-labelledby="route-title">
+        <div class="wrap route__wrap">
+          <div class="section__head">
+            <h2 id="route-title" class="section__title display">Como chegar</h2>
+          </div>
+          <div class="route__grid">
+            <div class="route__info">
+              <p class="route__address" data-casa="endereco"></p>
+              <p class="route__note"><span class="tag tag--sim" data-casa="enderecoNota"></span></p>
+              <ul class="route__list" id="route-list" aria-label="Abrir a rota em outro aplicativo"></ul>
+              <p class="route__help">No botão da 99, o endereço é copiado: cole no destino.</p>
+            </div>
+            <div class="route__map">
+              <iframe id="map-frame" title="Mapa do endereço" width="600" height="400" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing" aria-labelledby="closing-title">
+        <div class="wrap closing__in">
+          <h2 id="closing-title" class="closing__title display">Bora marcar?</h2>
+          <button class="btn btn--primary btn--big" type="button" data-book>Agendar meu horário</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer" id="contato">
+      <div class="wrap footer__grid">
+        <div>
+          <p class="footer__name display" data-casa="nome"></p>
+          <p data-casa="endereco"></p>
+          <p class="footer__note">Endereço fictício da demonstração</p>
+        </div>
+        <div>
+          <p class="footer__label">Horário</p>
+          <p data-casa="horario"></p>
+          <p class="footer__note"><span data-casa="fechado"></span>. Cada barbeiro tem a sua pausa.</p>
+        </div>
+        <div>
+          <p class="footer__label">WhatsApp da casa</p>
+          <a class="btn footer__wa" id="footer-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer"></a>
+          <p class="footer__note">Na demo, abre o WhatsApp sem destinatário: a casa é fictícia.</p>
+        </div>
+      </div>
+      <div class="wrap footer__demo">
+        <p>Demonstração comercial. Barbearia, clientes e avaliações são fictícios; as fotos da equipe são ilustrativas. Os dados ficam salvos só neste aparelho. Para recomeçar, use "Reiniciar demo" na barra do topo.</p>
+      </div>
+      <div data-gba-footer></div>
+    </footer>
+
+    <div class="bottombar">
+      <button class="btn btn--primary btn--big btn--block" type="button" data-book>Agendar meu horário</button>
+    </div>
+
+    <!-- Agendamento em 4 etapas -->
+    <dialog class="booking" id="booking" aria-labelledby="booking-title">
+      <form method="dialog" class="booking__form" novalidate>
+        <header class="booking__head">
+          <div>
+            <h2 id="booking-title" class="booking__title">Agendar horário</h2>
+            <ol class="booking__steps booking__steps--4" aria-label="Etapas">
+              <li data-step-dot="1">Serviço</li>
+              <li data-step-dot="2">Barbeiro</li>
+              <li data-step-dot="3">Horário</li>
+              <li data-step-dot="4">Dados</li>
+            </ol>
+          </div>
+          <button class="booking__close" type="button" data-close aria-label="Fechar"></button>
+        </header>
+        <div class="booking__body" id="booking-body"></div>
+        <footer class="booking__foot" id="booking-foot"></footer>
+      </form>
+    </dialog>
+
+    <noscript><p class="noscript">Ative o JavaScript para agendar.</p></noscript>
+  </body>
+</html>
