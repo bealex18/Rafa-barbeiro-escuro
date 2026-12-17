@@ -62,6 +62,20 @@ select id from auth.users where email = 'email-do-barbeiro@exemplo.com';
 
 Se aparecer **0 rows**, o e-mail não bateu com o do passo 4.
 
+## 5b. PIN do painel (entrada rápida)
+
+O barbeiro entra no painel só com um PIN de 4 números. O PIN fica guardado como hash no banco e 5 erros seguidos travam a entrada por 15 minutos.
+
+1. No **SQL Editor**, rode, trocando o e-mail (o mesmo do passo 4) e o PIN:
+
+```sql
+select public.set_panel_pin('email-do-barbeiro@exemplo.com', '1234');
+```
+
+2. Publique a Edge Function `supabase/functions/panel-pin-login` (pelo Supabase CLI: `supabase functions deploy panel-pin-login --no-verify-jwt`, ou em **Edge Functions**, **Deploy a new function**, colando o `index.ts`, com **Verify JWT** desligado).
+
+Para trocar o PIN, rode o mesmo comando com o PIN novo. A entrada por e-mail e senha continua no botão "Entrar com e-mail e senha".
+
 ## 6. Pegar as chaves e colar no site
 
 1. Abra **Project Settings** (a engrenagem) e depois **API** (ou **Data API** e **API Keys**).

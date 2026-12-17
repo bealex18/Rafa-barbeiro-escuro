@@ -638,6 +638,77 @@ as $$
   select jsonb_build_object('todayKey', to_char(public._local_now(), 'YYYY-MM-DD'), 'time', to_char(public._local_now(), 'HH24:MI'));
 $$;
 
+-- ---------------------------------------------------------------------
+-- PIN do painel (entrada rápida do barbeiro, sem e-mail).
+-- O PIN fica só como hash. 5 erros seguidos travam a entrada por 15 min
+-- (pin_max_attempts / pin_lock_minutes de app_settings).
+-- Só a Edge Function panel-pin-login (chave service_role, no servidor) confere o PIN;
+-- o site e o painel nunca leem esta tabela.
+-- Definir ou trocar o PIN (SQL Editor):
+--   select public.set_panel_pin('email-do-barbeiro@exemplo.com', '1234');
+-- ---------------------------------------------------------------------
+create table if not exists public.panel_pin (
+  id int primary key default 1 check (id = 1),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  pin_hash text not null,
+  failed int not null default 0,
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.panel_pin enable row level security;
+revoke all on public.panel_pin from anon, authenticated;
+
+create or replace function public.set_panel_pin(p_email text, p_pin text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare v_user uuid;
+begin
+  if coalesce(p_pin, '') !~ '^\d{4,6}$' then raise exception 'O PIN precisa ter de 4 a 6 números.'; end if;
+  select u.id into v_user from auth.users u join public.staff st on st.user_id = u.id where lower(u.email) = lower(btrim(p_email));
+  if v_user is null then raise exception 'Esse e-mail não está na tabela staff (passo "Liberar o barbeiro" do SETUP.md).'; end if;
+  insert into public.panel_pin (id, user_id, pin_hash) values (1, v_user, extensions.crypt(p_pin, extensions.gen_salt('bf', 8)))
+  on conflict (id) do update set user_id = excluded.user_id, pin_hash = excluded.pin_hash, failed = 0, locked_until = null, updated_at = now();
+end;
+$$;
+
+create or replace function public.panel_pin_check(p_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r public.panel_pin;
+  s public.app_settings;
+  v_email text;
+begin
+  select * into s from public.app_settings where id = 1;
+  select * into r from public.panel_pin where id = 1 for update;
+  if not found then return jsonb_build_object('status', 'sem-pin'); end if;
+  if r.locked_until is not null and r.locked_until > now() then
+    return jsonb_build_object('status', 'bloqueado', 'minutes', ceil(extract(epoch from r.locked_until - now()) / 60)::int);
+  end if;
+  if coalesce(p_pin, '') ~ '^\d{4,6}$' and extensions.crypt(p_pin, r.pin_hash) = r.pin_hash then
+    update public.panel_pin set failed = 0, locked_until = null where id = 1;
+    select u.email into v_email from auth.users u join public.staff st on st.user_id = u.id where u.id = r.user_id;
+    if v_email is null then return jsonb_build_object('status', 'sem-acesso'); end if;
+    return jsonb_build_object('status', 'ok', 'email', v_email);
+  end if;
+  if r.failed + 1 >= s.pin_max_attempts then
+    update public.panel_pin set failed = 0, locked_until = now() + make_interval(mins => s.pin_lock_minutes) where id = 1;
+    return jsonb_build_object('status', 'bloqueado', 'minutes', s.pin_lock_minutes);
+  end if;
+  update public.panel_pin set failed = failed + 1 where id = 1;
+  return jsonb_build_object('status', 'errado', 'left', s.pin_max_attempts - r.failed - 1);
+end;
+$$;
+
+revoke all on function public.set_panel_pin(text, text), public.panel_pin_check(text) from public, anon, authenticated;
+grant execute on function public.panel_pin_check(text) to service_role;
+
 -- Quem pode chamar o quê.
 revoke all on function public.busy_slots(date, date), public.book_appointment(text[], date, text, text, text, boolean, boolean, text, text, text),
   public.client_login(text, text), public.client_history(text), public.client_logout(text),

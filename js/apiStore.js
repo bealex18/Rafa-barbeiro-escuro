@@ -9,10 +9,10 @@
 //
 // Data e hora: as reais, no fuso CONFIG.timeZone (America/Sao_Paulo). Sem cenário de exemplo.
 
-import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=10';
-import { DataReads, PIN_MESSAGES } from './store.js?v=10';
-import { fitConflicts, fitNote, isOpenDay } from './availability.js?v=10';
-import { addDays, zonedNow } from './utils.js?v=10';
+import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=11';
+import { DataReads, PIN_MESSAGES } from './store.js?v=11';
+import { fitConflicts, fitNote, isOpenDay } from './availability.js?v=11';
+import { addDays, zonedNow } from './utils.js?v=11';
 
 const NET_MESSAGE = 'Sem conexão com a agenda. Confira a internet e tente de novo.';
 const HISTORY_DAYS = 400; // o painel carrega ~13 meses para trás (Valores, histórico e clientes sumidos)

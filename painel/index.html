@@ -13,12 +13,12 @@
     <meta name="apple-mobile-web-app-title" content="Minha agenda" />
     <link rel="preload" href="../assets/fonts/anton-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="../assets/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="../css/tokens.css?v=10" />
-    <link rel="stylesheet" href="../css/base.css?v=10" />
-    <link rel="stylesheet" href="../css/painel.css?v=10" />
-    <link rel="stylesheet" href="../css/escuro.css?v=10" />
-    <link rel="stylesheet" href="../css/gba.css?v=10" />
-    <script type="module" src="../js/painel.js?v=10"></script>
+    <link rel="stylesheet" href="../css/tokens.css?v=11" />
+    <link rel="stylesheet" href="../css/base.css?v=11" />
+    <link rel="stylesheet" href="../css/painel.css?v=11" />
+    <link rel="stylesheet" href="../css/escuro.css?v=11" />
+    <link rel="stylesheet" href="../css/gba.css?v=11" />
+    <script type="module" src="../js/painel.js?v=11"></script>
     <!-- Se o JavaScript não subir (arquivo velho em cache, erro de rede), mostra um aviso em vez de tela vazia. -->
     <script>
       (function () {
@@ -74,8 +74,7 @@
           <button class="btn btn--primary btn--big btn--block" type="submit" id="login-submit">Entrar</button>
           <p class="gate__note">Só o usuário do barbeiro, criado no Supabase, abre a agenda. Esqueceu a senha? Troque no painel do Supabase (veja SETUP.md).</p>
         </form>
-        <div class="gate__demo" id="gate-demo" data-demo-only>
-        <p class="gate__pin-hint">PIN da demonstração: <strong>1234</strong></p>
+        <div class="gate__pin" id="gate-pin">
         <div class="gate__dots" id="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <p class="visually-hidden" id="pin-status" aria-live="polite"></p>
         <p class="gate__error" id="pin-error" role="alert"></p>
@@ -84,9 +83,13 @@
           <input type="checkbox" id="keep-open" />
           <span>Manter conectado neste celular</span>
         </label>
+        <button class="btn btn--ghost btn--block" type="button" id="use-email" data-online-only hidden>Entrar com e-mail e senha</button>
+        </div>
+        <div class="gate__demo" id="gate-demo" data-demo-only>
+        <p class="gate__pin-hint">PIN da demonstração: <strong>1234</strong></p>
         <button class="btn btn--primary btn--big btn--block" type="button" id="quick-enter">Entrar na demo (1 clique)</button>
         <p class="gate__note">Na demonstração, o botão "Painel do barbeiro" fica no topo do site. Na versão final ele some: salve este endereço nos favoritos ou use "Adicionar à tela inicial" no celular e o painel vira um ícone "Minha agenda".</p>
-        <p class="gate__note">Login de demonstração. Em produção, o acesso é só seu, com e-mail e senha.</p>
+        <p class="gate__note">Login de demonstração. Em produção, o acesso é só seu.</p>
         </div>
       </div>
     </section>

@@ -4,8 +4,8 @@
 // - Guardado em sessionStorage; uma URL nova com parâmetros sobrescreve.
 // Lógica pura: recebe `search` e um objeto de sessão (testável no Node).
 
-import { CONFIG } from './config.js?v=10';
-import { sanitizeText } from './utils.js?v=10';
+import { CONFIG } from './config.js?v=11';
+import { sanitizeText } from './utils.js?v=11';
 
 export const SESSION_KEY = 'cadeiraum.marca';
 

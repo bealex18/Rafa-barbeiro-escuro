@@ -4,17 +4,17 @@
 //   Demo: PIN 1234, horário simulado, "Reiniciar demo" na barra do topo.
 //   Online (Supabase): e-mail e senha do barbeiro, hora real, agenda atualiza sozinha.
 
-import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=10';
-import { apptLabel, apptPrice, badgeText, isUnseen, isWalkIn, unseenCountByBarber, unseenCountByDay } from './insights.js?v=10';
-import { fitFormReady, parsePrice } from './store.js?v=10';
-import { ONLINE, openStore } from './dataSource.js?v=10';
-import { resolveBranding, withBranding } from './branding.js?v=10';
-import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=10';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, applyMode } from './ui.js?v=10';
-import { renderValues } from './valores.js?v=10';
-import { mountGbaFooter } from './gba.js?v=10';
-import { tapBounce } from './motion.js?v=10';
-import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone, waClientUrl, clientMessage, isQuietHours, zonedNow } from './utils.js?v=10';
+import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=11';
+import { apptLabel, apptPrice, badgeText, isUnseen, isWalkIn, unseenCountByBarber, unseenCountByDay } from './insights.js?v=11';
+import { fitFormReady, parsePrice } from './store.js?v=11';
+import { ONLINE, openStore } from './dataSource.js?v=11';
+import { resolveBranding, withBranding } from './branding.js?v=11';
+import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=11';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, applyMode } from './ui.js?v=11';
+import { renderValues } from './valores.js?v=11';
+import { mountGbaFooter } from './gba.js?v=11';
+import { tapBounce } from './motion.js?v=11';
+import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone, waClientUrl, clientMessage, isQuietHours, zonedNow } from './utils.js?v=11';
 
 let store = null; // aberto em boot(): LocalDataStore (demo) ou ApiDataStore (online)
 const session = safeSession();
@@ -41,10 +41,12 @@ const firstName = (n) => String(n).split(' ')[0];
 const siteUrl = () => `${window.location.origin}${withBranding(base, branding.custom)}`;
 
 // ---------- Entrada ----------
-// Demo: PIN. Online: e-mail e senha (Supabase Auth); só quem está na tabela staff abre a agenda.
+// Demo: PIN 1234 conferido no aparelho.
+// Online: PIN conferido no servidor (Edge Function panel-pin-login, com trava de tentativas),
+// ou e-mail e senha (Supabase Auth). Só quem está na tabela staff abre a agenda.
 async function boot() {
   try {
-    store = await openStore({ role: 'painel', keep: ONLINE ? (await import('./supabaseClient.js?v=10')).panelKeepChoice() : false });
+    store = await openStore({ role: 'painel', keep: ONLINE ? (await import('./supabaseClient.js?v=11')).panelKeepChoice() : false });
   } catch (err) {
     console.error('[painel] não abriu a fonte de dados:', err);
     return showBoot('error', 'Não deu para conectar à agenda. Confira a internet.', boot);
@@ -55,7 +57,11 @@ async function boot() {
     return;
   }
   $('#login-form').addEventListener('submit', login);
-  $('#login-keep').checked = (await import('./supabaseClient.js?v=10')).panelKeepChoice();
+  const keepChoice = (await import('./supabaseClient.js?v=11')).panelKeepChoice();
+  $('#login-keep').checked = keepChoice;
+  $('#keep-open').checked = keepChoice;
+  $('#use-email').addEventListener('click', () => toggleEmailLogin(true));
+  buildKeypad();
   try {
     const { data } = await store.client.auth.getSession();
     if (data?.session && (await isStaff())) return enterOnline();
@@ -68,7 +74,54 @@ async function boot() {
 function showLogin() {
   $('#boot').hidden = true;
   $('#gate').hidden = false;
-  $('#login-email').focus();
+  toggleEmailLogin(false);
+}
+
+// Online: o PIN é a entrada principal; e-mail e senha ficam como alternativa.
+function toggleEmailLogin(show) {
+  $('#login-form').hidden = !show;
+  $('#gate-pin').hidden = show;
+  if (show) $('#login-email').focus();
+}
+
+// Troca "Manter conectado" de lugar da sessão (aparelho ou só esta aba), recriando o cliente.
+async function applyKeep(keep) {
+  const sb = await import('./supabaseClient.js?v=11');
+  if (keep !== sb.panelKeepChoice()) {
+    sb.setPanelKeepChoice(keep);
+    store = await openStore({ role: 'painel', keep });
+  }
+}
+
+let pinBusy = false;
+async function pinLogin(code) {
+  const err = $('#pin-error');
+  pinBusy = true;
+  $('#pin-status').textContent = 'Conferindo o PIN…';
+  try {
+    await applyKeep($('#keep-open').checked);
+    const { data, error } = await store.client.functions.invoke('panel-pin-login', { body: { pin: code } });
+    if (error) throw error;
+    if (!data?.ok || !data.token_hash) {
+      err.textContent = data?.message || 'PIN errado.';
+      return;
+    }
+    const { error: otpError } = await store.client.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
+    if (otpError) throw otpError;
+    if (!(await isStaff())) {
+      await store.client.auth.signOut();
+      err.textContent = 'Este barbeiro não tem acesso à agenda.';
+      return;
+    }
+    enterOnline();
+  } catch (ex) {
+    console.error('[painel] PIN:', ex);
+    err.textContent = 'Não deu para entrar. Confira a internet e tente de novo.';
+  } finally {
+    pinBusy = false;
+    pin = '';
+    setTimeout(renderDots, 150);
+  }
 }
 
 // Tela de "Carregando a agenda…" ou de erro com "Tentar de novo" (e "Sair", se logado).
@@ -101,13 +154,8 @@ async function login(e) {
   btn.disabled = true;
   btn.textContent = 'Entrando…';
   try {
-    const sb = await import('./supabaseClient.js?v=10');
-    const keep = $('#login-keep').checked;
     // "Manter conectado" muda onde a sessão fica (aparelho ou só esta aba): recria o cliente.
-    if (keep !== sb.panelKeepChoice()) {
-      sb.setPanelKeepChoice(keep);
-      store = await openStore({ role: 'painel', keep });
-    }
+    await applyKeep($('#login-keep').checked);
     const { error } = await store.client.auth.signInWithPassword({ email, password });
     if (error) throw Object.assign(new Error(error.message), { auth: true });
     if (!(await isStaff())) {
@@ -144,7 +192,7 @@ async function logout() {
   if (ONLINE) {
     store?.stopLive?.();
     try {
-      (await import('./supabaseClient.js?v=10')).setPanelKeepChoice(false);
+      (await import('./supabaseClient.js?v=11')).setPanelKeepChoice(false);
       await store?.client.auth.signOut();
     } catch {
       /* sai mesmo sem internet: a sessão local é apagada pelo supabase-js */
@@ -160,7 +208,7 @@ async function logout() {
   window.location.reload();
 }
 
-// ---------- PIN (só demo) ----------
+// ---------- PIN (demo: no aparelho; online: no servidor) ----------
 let pin = '';
 function isUnlocked() {
   if (store.getSettings().keepPanelOpen) return true;
@@ -187,12 +235,13 @@ function renderDots() {
   $('#pin-status').textContent = `${pin.length} de 4 dígitos`;
 }
 function pressDigit(d) {
-  if (pin.length >= 4) return;
+  if (pinBusy || pin.length >= 4) return;
   pin += d;
   $('#pin-error').textContent = '';
   renderDots();
   if (pin.length === 4) {
-    if (pin === CONFIG.demo.pin) unlock();
+    if (ONLINE) pinLogin(pin);
+    else if (pin === CONFIG.demo.pin) unlock();
     else {
       $('#pin-error').textContent = 'PIN errado. Na demo, o PIN é 1234.';
       pin = '';
@@ -201,6 +250,7 @@ function pressDigit(d) {
   }
 }
 function backspace() {
+  if (pinBusy) return;
   pin = pin.slice(0, -1);
   renderDots();
 }
@@ -212,10 +262,11 @@ function buildKeypad() {
     else pad.append(h('button', { class: 'keypad__key', type: 'button', onclick: () => pressDigit(k), text: k }));
   }
   document.addEventListener('keydown', (e) => {
-    if (!$('#gate').hidden && /^[0-9]$/.test(e.key)) pressDigit(e.key);
-    if (!$('#gate').hidden && e.key === 'Backspace') backspace();
+    if ($('#gate').hidden || $('#gate-pin').hidden) return;
+    if (/^[0-9]$/.test(e.key)) pressDigit(e.key);
+    if (e.key === 'Backspace') backspace();
   });
-  $('#quick-enter').addEventListener('click', unlock);
+  if (!ONLINE) $('#quick-enter').addEventListener('click', unlock);
   renderDots();
 }
 

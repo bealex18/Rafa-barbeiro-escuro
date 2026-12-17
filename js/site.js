@@ -2,16 +2,16 @@
 // Modo demo (sem Supabase no config.js): dados só no aparelho, horário simulado, "Reiniciar demo".
 // Modo online: agenda real no banco, data e hora reais (America/Sao_Paulo), sem nada fictício de demo.
 
-import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=10';
-import { ONLINE, openStore } from './dataSource.js?v=10';
-import { resolveBranding } from './branding.js?v=10';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref, applyMode } from './ui.js?v=10';
-import { mountGbaFooter } from './gba.js?v=10';
-import { setupCarousel } from './carousel.js?v=10';
-import { setupBarberMotion } from './motion.js?v=10';
-import { clearClientToken, readClientToken, saveClientToken } from './clientAccess.js?v=10';
-import { bookingWindow, inBookingWindow, monthGrid, monthLabel, monthOf, windowMonths, MONTHS } from './availability.js?v=10';
-import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, barberNoticeText } from './utils.js?v=10';
+import { CONFIG, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=11';
+import { ONLINE, openStore } from './dataSource.js?v=11';
+import { resolveBranding } from './branding.js?v=11';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, termsHref, applyMode } from './ui.js?v=11';
+import { mountGbaFooter } from './gba.js?v=11';
+import { setupCarousel } from './carousel.js?v=11';
+import { setupBarberMotion } from './motion.js?v=11';
+import { clearClientToken, readClientToken, saveClientToken } from './clientAccess.js?v=11';
+import { bookingWindow, inBookingWindow, monthGrid, monthLabel, monthOf, windowMonths, MONTHS } from './availability.js?v=11';
+import { relativeDayLabel, shortDate, formatPhone, normalizePhone, waShareUrl, minToTime, timeToMin, sanitizeNotes, charCount, isValidPin, mapLinks, parseDateKey, WEEKDAYS, barberNoticeText } from './utils.js?v=11';
 
 const branding = resolveBranding({ search: window.location.search, session: safeSession() });
 const base = siteBase();
