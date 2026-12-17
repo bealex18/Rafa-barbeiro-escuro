@@ -9,8 +9,8 @@ export const CONFIG = Object.freeze({
   // Preenchidas = modo online: agenda real, data e hora reais, login do barbeiro por e-mail.
   // Use SÓ a chave "anon public". NUNCA coloque aqui a chave service_role. Passo a passo: SETUP.md.
   backend: {
-    supabaseUrl: '',
-    supabaseAnonKey: '',
+    supabaseUrl: 'https://oogydkpzucukyhkvlvrx.supabase.co',
+    supabaseAnonKey: 'sb_publishable_Klrwk1CxL58Yu8cQH4_AiQ_uE7LYdfy',
   },
 
   // Fuso usado para "hoje" e "agora" no modo online (o banco usa o mesmo, em supabase/schema.sql).
