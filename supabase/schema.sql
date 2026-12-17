@@ -213,7 +213,7 @@ create or replace function public._clean_text(p text)
 returns text
 language sql immutable
 as $$
-  select btrim(regexp_replace(regexp_replace(coalesce(p, ''), '[\x00-\x1F\x7F-\x9F<>​-‏ -‮⁠-⁤﻿]', ' ', 'g'), '\s+', ' ', 'g'));
+  select btrim(regexp_replace(regexp_replace(coalesce(p, ''), '[\x00-\x1F\x7F-\x9F<>\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]', ' ', 'g'), '\s+', ' ', 'g'));
 $$;
 
 -- Observações: mantém quebras de linha (até 2 seguidas), tira controles.
@@ -222,7 +222,7 @@ returns text
 language sql immutable
 as $$
   select btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(replace(replace(coalesce(p, ''), E'\r\n', E'\n'), E'\r', E'\n'),
-    '[\x00-\x09\x0B-\x1F\x7F-\x9F​-‏ -‮⁠-⁤﻿]', ' ', 'g'),
+    '[\x00-\x09\x0B-\x1F\x7F-\x9F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]', ' ', 'g'),
     '[ \t]+', ' ', 'g'), ' ?\n ?', E'\n', 'g'), E'\n{3,}', E'\n\n', 'g'), E' \n');
 $$;
 
