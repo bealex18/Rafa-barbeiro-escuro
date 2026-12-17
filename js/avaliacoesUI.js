@@ -1,8 +1,8 @@
 // Seção de avaliações (estilo Google) do site do cliente: resumo + carrossel + botão "Avalie a gente no Google".
 // Só lê os dados de js/avaliacoes.js. Carrossel: componente comum em js/carousel.js + css/carousel.css.
 
-import { AVALIACOES } from './avaliacoes.js?v=11';
-import { setupCarousel } from './carousel.js?v=11';
+import { AVALIACOES } from './avaliacoes.js?v=12';
+import { setupCarousel } from './carousel.js?v=12';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STAR = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z';

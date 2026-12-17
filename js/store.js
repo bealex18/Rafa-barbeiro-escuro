@@ -22,11 +22,11 @@
 // A interface NUNCA lê localStorage diretamente: tudo passa por aqui.
 // Este módulo não toca em window na importação (roda no Node para os testes).
 
-import { CONFIG, STATUSES, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=11';
-import { charCount, isValidPin, minToTime, normalizePhone, sanitizeNotes, sanitizeText, sha256Hex, timeToMin, uid } from './utils.js?v=11';
-import { availableSlots, bookingDays, checkInterval, computeDemoToday, fitConflicts, fitNote, freeUntil, inBookingWindow, isOpenDay, openDaysFrom, pickBarber } from './availability.js?v=11';
-import { buildSeed, demoPinHash, DEMO_PIN_CLIENT } from './demoSeed.js?v=11';
-import { absentClients, computeFinance, computeKpis, deriveClients, appointmentHistory, financeByCombo, financeByDay, searchAppointments, upcomingReceivables } from './insights.js?v=11';
+import { CONFIG, STATUSES, getBarber, normalizeServiceIds, servicesSummary } from './config.js?v=12';
+import { charCount, isValidPin, minToTime, normalizePhone, sanitizeNotes, sanitizeText, sha256Hex, timeToMin, uid } from './utils.js?v=12';
+import { availableSlots, bookingDays, checkInterval, computeDemoToday, fitConflicts, fitNote, freeUntil, inBookingWindow, isOpenDay, openDaysFrom, pickBarber } from './availability.js?v=12';
+import { buildSeed, demoPinHash, DEMO_PIN_CLIENT } from './demoSeed.js?v=12';
+import { absentClients, computeFinance, computeKpis, deriveClients, appointmentHistory, financeByCombo, financeByDay, searchAppointments, upcomingReceivables } from './insights.js?v=12';
 
 export const STORAGE_KEY = 'barbeiroautonomo.demo';
 

@@ -1,9 +1,9 @@
 // Dados derivados (puros): histórico do cliente, clientes sumidos, KPIs do dia,
 // números do mês e busca por nome. Só "atendido" conta como atendimento concluído.
 
-import { CONFIG, getBarber, servicesSummary } from './config.js?v=11';
-import { daysBetween } from './utils.js?v=11';
-import { isActive } from './availability.js?v=11';
+import { CONFIG, getBarber, servicesSummary } from './config.js?v=12';
+import { daysBetween } from './utils.js?v=12';
+import { isActive } from './availability.js?v=12';
 
 const byDateTimeDesc = (a, b) => (a.dateKey + a.time < b.dateKey + b.time ? 1 : -1);
 

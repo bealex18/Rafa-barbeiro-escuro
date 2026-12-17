@@ -209,7 +209,7 @@ test('modo demo sem Supabase: chaves vazias, store local e nada do supabase-js c
   assert.equal(isOnline({ backend: { supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'chave' } }), true);
   assert.equal(isOnline({ backend: { supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: ' ' } }), false);
   const store = await openStore({ role: 'site' });
-  assert.equal(store.constructor.name, 'LocalDataStore'); // ?v=11 cria outra instância do módulo
+  assert.equal(store.constructor.name, 'LocalDataStore'); // ?v=12 cria outra instância do módulo
   assert.equal(store.mode, 'demo');
   assert.equal(store.getClock().simulated, true);
   // site e painel não importam o supabase-js direto: só dataSource.js, e só no modo online.

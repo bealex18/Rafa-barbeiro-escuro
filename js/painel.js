@@ -4,17 +4,17 @@
 //   Demo: PIN 1234, horário simulado, "Reiniciar demo" na barra do topo.
 //   Online (Supabase): e-mail e senha do barbeiro, hora real, agenda atualiza sozinha.
 
-import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=11';
-import { apptLabel, apptPrice, badgeText, isUnseen, isWalkIn, unseenCountByBarber, unseenCountByDay } from './insights.js?v=11';
-import { fitFormReady, parsePrice } from './store.js?v=11';
-import { ONLINE, openStore } from './dataSource.js?v=11';
-import { resolveBranding, withBranding } from './branding.js?v=11';
-import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=11';
-import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, applyMode } from './ui.js?v=11';
-import { renderValues } from './valores.js?v=11';
-import { mountGbaFooter } from './gba.js?v=11';
-import { tapBounce } from './motion.js?v=11';
-import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone, waClientUrl, clientMessage, isQuietHours, zonedNow } from './utils.js?v=11';
+import { CONFIG, getBarber, formatBRL, servicesSummary } from './config.js?v=12';
+import { apptLabel, apptPrice, badgeText, isUnseen, isWalkIn, unseenCountByBarber, unseenCountByDay } from './insights.js?v=12';
+import { fitFormReady, parsePrice } from './store.js?v=12';
+import { ONLINE, openStore } from './dataSource.js?v=12';
+import { resolveBranding, withBranding } from './branding.js?v=12';
+import { checkInterval, fitNote, gridTimes, overlapGroups, overlappingIds } from './availability.js?v=12';
+import { h, icon, mountDemoBanner, toast, setupSync, safeSession, applyBranding, siteBase, safeRender, markReady, applyMode } from './ui.js?v=12';
+import { renderValues } from './valores.js?v=12';
+import { mountGbaFooter } from './gba.js?v=12';
+import { tapBounce } from './motion.js?v=12';
+import { relativeDayLabel, shortDate, minToTime, timeToMin, waShareUrl, formatPhone, normalizePhone, waClientUrl, clientMessage, isQuietHours, zonedNow } from './utils.js?v=12';
 
 let store = null; // aberto em boot(): LocalDataStore (demo) ou ApiDataStore (online)
 const session = safeSession();
@@ -46,7 +46,7 @@ const siteUrl = () => `${window.location.origin}${withBranding(base, branding.cu
 // ou e-mail e senha (Supabase Auth). Só quem está na tabela staff abre a agenda.
 async function boot() {
   try {
-    store = await openStore({ role: 'painel', keep: ONLINE ? (await import('./supabaseClient.js?v=11')).panelKeepChoice() : false });
+    store = await openStore({ role: 'painel', keep: ONLINE ? (await import('./supabaseClient.js?v=12')).panelKeepChoice() : false });
   } catch (err) {
     console.error('[painel] não abriu a fonte de dados:', err);
     return showBoot('error', 'Não deu para conectar à agenda. Confira a internet.', boot);
@@ -57,7 +57,7 @@ async function boot() {
     return;
   }
   $('#login-form').addEventListener('submit', login);
-  const keepChoice = (await import('./supabaseClient.js?v=11')).panelKeepChoice();
+  const keepChoice = (await import('./supabaseClient.js?v=12')).panelKeepChoice();
   $('#login-keep').checked = keepChoice;
   $('#keep-open').checked = keepChoice;
   $('#use-email').addEventListener('click', () => toggleEmailLogin(true));
@@ -86,7 +86,7 @@ function toggleEmailLogin(show) {
 
 // Troca "Manter conectado" de lugar da sessão (aparelho ou só esta aba), recriando o cliente.
 async function applyKeep(keep) {
-  const sb = await import('./supabaseClient.js?v=11');
+  const sb = await import('./supabaseClient.js?v=12');
   if (keep !== sb.panelKeepChoice()) {
     sb.setPanelKeepChoice(keep);
     store = await openStore({ role: 'painel', keep });
@@ -192,7 +192,7 @@ async function logout() {
   if (ONLINE) {
     store?.stopLive?.();
     try {
-      (await import('./supabaseClient.js?v=11')).setPanelKeepChoice(false);
+      (await import('./supabaseClient.js?v=12')).setPanelKeepChoice(false);
       await store?.client.auth.signOut();
     } catch {
       /* sai mesmo sem internet: a sessão local é apagada pelo supabase-js */

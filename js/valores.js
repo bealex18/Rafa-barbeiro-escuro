@@ -4,10 +4,10 @@
 // Cores: verde = atendido (já recebido), cinza = agendado (a receber), vermelho = cancelou ou faltou.
 // Gráficos em HTML/CSS, sem biblioteca, com tabela oculta para leitor de tela.
 
-import { formatBRL } from './config.js?v=11';
-import { HISTORY_FILTERS, filterHistory } from './insights.js?v=11';
-import { h } from './ui.js?v=11';
-import { parseDateKey, relativeDayLabel, shortDate } from './utils.js?v=11';
+import { formatBRL } from './config.js?v=12';
+import { HISTORY_FILTERS, filterHistory } from './insights.js?v=12';
+import { h } from './ui.js?v=12';
+import { parseDateKey, relativeDayLabel, shortDate } from './utils.js?v=12';
 
 export function monthTitle(todayKey) {
   const m = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(parseDateKey(todayKey));

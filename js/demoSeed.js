@@ -2,9 +2,9 @@
 // Todas as datas são OFFSETS relativos a demoToday, nunca datas fixas,
 // e sempre caem em dias abertos. Cada agendamento guarda uma lista de serviços.
 
-import { CONFIG, servicesSummary } from './config.js?v=11';
-import { addDays, sha256Hex } from './utils.js?v=11';
-import { checkInterval, gridTimes, isOpenDay, openDaysFrom, openDayAtLeastDaysAgo } from './availability.js?v=11';
+import { CONFIG, servicesSummary } from './config.js?v=12';
+import { addDays, sha256Hex } from './utils.js?v=12';
+import { checkInterval, gridTimes, isOpenDay, openDaysFrom, openDayAtLeastDaysAgo } from './availability.js?v=12';
 
 // Cliente de exemplo de "Meus cortes" (WhatsApp demo.sampleClientPhone, senha demo.sampleClientPin).
 export const DEMO_PIN_CLIENT = 'c_joao';
