@@ -205,4 +205,80 @@ begin
   raise notice 'ok: nova senha depois de redefinir';
 end $$;
 reset role;
+-- Token antigo depois de redefinir: o banco pede senha nova (o site mostra o campo).
+set role anon;
+do $$
+declare r jsonb; d date := (select open_day from t_dates); tok text; cid uuid;
+begin
+  reset role;
+  select id into cid from public.clients where phone = '21988880001';
+  tok := (public.client_login('21988880001', '5678'))->>'token';
+  update public.clients set pin_hash = null where id = cid; delete from public.client_sessions where client_id = cid;
+  set role anon;
+  r := public.book_appointment('{corte}', d, '18:00', 'Ana Teste', '21988880001', true, false, '', null, tok);
+  if r->>'reason' <> 'senha-nova' then raise exception 'FALHOU: token antigo depois de redefinir devia pedir senha nova: %', r; end if;
+  raise notice 'ok: token antigo depois de redefinir pede senha nova';
+end $$;
+reset role;
+
+-- Limpeza de texto: caracteres invisíveis e de controle viram espaço (regex com \uXXXX).
+do $$
+begin
+  if public._clean_text(E'  Jo\u200Bão <b>\u2028Silva\uFEFF ') <> 'Jo ão b Silva' then raise exception 'FALHOU: _clean_text: %', public._clean_text(E'  Jo\u200Bão <b>\u2028Silva\uFEFF '); end if;
+  if public._clean_notes(E'linha 1\r\n\r\n\r\n\u2028linha 2\u202E') <> E'linha 1\n\nlinha 2' then raise exception 'FALHOU: _clean_notes: %', public._clean_notes(E'linha 1\r\n\r\n\r\n\u2028linha 2\u202E'); end if;
+  if position(E'\u2028' in pg_get_functiondef('public._clean_text(text)'::regprocedure)) > 0 then raise exception 'FALHOU: caractere invisível literal no schema (some ao copiar e colar)'; end if;
+  raise notice 'ok: limpeza de texto com caracteres invisíveis';
+end $$;
+
+-- PIN do painel: só a service_role confere; hash; trava após 5 erros.
+do $$
+declare r jsonb;
+begin
+  perform public.set_panel_pin('barbeiro@teste', '4321');
+  if (select pin_hash from public.panel_pin) = '4321' then raise exception 'FALHOU: PIN do painel sem hash'; end if;
+  begin
+    perform public.set_panel_pin('estranho@teste', '1111');
+    raise exception 'FALHOU: PIN para quem não é staff';
+  exception when raise_exception then
+    if sqlerrm like 'FALHOU%' then raise; end if;
+  end;
+  set role anon;
+  begin
+    perform public.panel_pin_check('4321');
+    raise exception 'FALHOU: anon chamou panel_pin_check';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from public.panel_pin;
+    raise exception 'FALHOU: anon leu panel_pin';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  set role authenticated;
+  begin
+    perform public.panel_pin_check('4321');
+    raise exception 'FALHOU: authenticated chamou panel_pin_check';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  set role service_role;
+  r := public.panel_pin_check('4321');
+  if r->>'status' <> 'ok' or r->>'email' <> 'barbeiro@teste' then raise exception 'FALHOU: PIN certo: %', r; end if;
+  for i in 1..4 loop
+    r := public.panel_pin_check('0000');
+    if r->>'status' <> 'errado' then raise exception 'FALHOU: erro % do PIN: %', i, r; end if;
+  end loop;
+  r := public.panel_pin_check('0000');
+  if r->>'status' <> 'bloqueado' then raise exception 'FALHOU: 5º erro devia travar: %', r; end if;
+  r := public.panel_pin_check('4321');
+  if r->>'status' <> 'bloqueado' then raise exception 'FALHOU: travado aceitou PIN certo: %', r; end if;
+  reset role;
+  update public.panel_pin set locked_until = now() - interval '1 second';
+  set role service_role;
+  r := public.panel_pin_check('4321');
+  if r->>'status' <> 'ok' then raise exception 'FALHOU: depois da trava: %', r; end if;
+  reset role;
+  raise notice 'ok: PIN do painel (hash, só service_role, trava de 5 erros)';
+end $$;
+reset role;
 \echo 'TODOS OS TESTES SQL PASSARAM'
